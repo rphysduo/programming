@@ -2,8 +2,8 @@
 import uuid
 import cv2
 import numpy as np
-from correspondence_guide import predict_correspondence
-from validate_stereo_3d import triangulate_point
+from camera.common.correspondence_guide import predict_correspondence
+from camera.static_validation.validate_stereo_3d import triangulate_point
 
 
 def polyline_distance(points, vertices):

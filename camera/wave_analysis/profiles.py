@@ -1,7 +1,7 @@
 """Sparse measured profiles with explicit gaps, coordinates and uncertainty."""
 import numpy as np
 
-from validate_stereo_3d import cam0_to_board, triangulate_point
+from camera.static_validation.validate_stereo_3d import cam0_to_board, triangulate_point
 
 
 def point_covariance(point, cal, rotation, pixel_sigma):

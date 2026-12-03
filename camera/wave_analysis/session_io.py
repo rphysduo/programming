@@ -6,9 +6,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from charuco_geometry_diagnostic import compare_relative_geometry
-from record_stereo_waves import CAMERAS, TIMESTAMP_COLUMNS, _all_frame_pairs
-from validate_stereo_3d import CALIB_NAMES, load_calibration, read_json, sha256_file
+from camera.diagnostics.charuco_geometry_diagnostic import compare_relative_geometry
+from camera.recording.record_stereo_waves import CAMERAS, TIMESTAMP_COLUMNS, _all_frame_pairs
+from camera.static_validation.validate_stereo_3d import CALIB_NAMES, load_calibration, read_json, sha256_file
 
 
 def read_timestamps(path):

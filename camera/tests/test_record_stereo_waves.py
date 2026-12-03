@@ -1,18 +1,16 @@
 """Exercise the recorder and labeler with synthetic camera streams."""
 import csv
 from pathlib import Path
-import sys
 import time
 
 import cv2
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import record_stereo_waves as recorder
-import validate_stereo_3d as labeler
-from validate_stereo_3d import create_label_web_app, list_pair_dirs, read_json
-from wave_recording_web import WaveRecorder, create_app
+import camera.recording.record_stereo_waves as recorder
+import camera.static_validation.validate_stereo_3d as labeler
+from camera.static_validation.validate_stereo_3d import create_label_web_app, list_pair_dirs, read_json
+from camera.recording.wave_recording_web import WaveRecorder, create_app
 
 
 @pytest.fixture

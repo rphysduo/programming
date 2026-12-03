@@ -1,7 +1,6 @@
 """Regression tests for calibration capture guards; never touch active NPZs."""
 
 import hashlib
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -10,15 +9,14 @@ import numpy as np
 import pytest
 
 CAMERA_DIR = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(CAMERA_DIR))
 
-from charuco_common import get_board
-from calibration_capture import (CaptureDetector, averaged_stereo_points, load_capture_rois,
+from camera.common.charuco_common import get_board
+from camera.calibration_tools.calibration_capture import (CaptureDetector, load_capture_rois,
                                  save_candidate_npz, unique_corners, world_samples_ready,
                                  require_image_size)
-from calibrate_world import solve_camera_world, combine_camera_world, pack_world_params
-import web_calibrate as web
-from validate_stereo_3d import load_calibration, create_label_web_app
+from camera.calibration_tools.world_pose import solve_camera_world, combine_camera_world, pack_world_params
+import camera.calibration_tools.web_calibrate as web
+from camera.static_validation.validate_stereo_3d import load_calibration, create_label_web_app
 
 
 def world_observations(ids=None):
@@ -83,14 +81,19 @@ def test_pack_refuses_nonfinite_pose():
         pack_world_params({"cam0": pose, "cam1": pose}, np.eye(4), data[0], (1920, 1080))
 
 
-def test_headless_stereo_records_one_entry_per_shared_id():
+def test_browser_stereo_pairs_shared_corners_by_id(tmp_path):
     board = get_board("small").board.getChessboardCorners()
-    capture = {(cam, cid): (100. + cid, 200. + cam) for cam in (0, 1) for cid in range(10)}
-    capture[(0, 11)] = (0, 0)  # asymmetric flicker is not a correspondence
-    obj, p0, p1 = averaged_stereo_points(capture, board)
-    assert obj.shape == (10, 3)
-    assert p0.shape == p1.shape == (10, 2)
-    assert obj == pytest.approx(board[:10])
+    ids0 = np.arange(11).reshape(-1, 1)
+    ids1 = np.arange(9, -1, -1).reshape(-1, 1)
+    corners0 = np.column_stack((100. + ids0[:, 0], np.full(len(ids0), 200.)))
+    corners1 = np.column_stack((120. + ids1[:, 0], np.full(len(ids1), 201.)))
+    objects, images0, images1 = [], [], []
+    runner = make_runner(tmp_path)
+    runner._store_stereo_manual(np.intersect1d(ids0, ids1), corners0[:, None], ids0,
+                                corners1[:, None], ids1, board, objects, images0, images1)
+    assert objects[0] == pytest.approx(board[:10])
+    assert images0[0].reshape(-1, 2) == pytest.approx(corners0[:10])
+    assert images1[0].reshape(-1, 2) == pytest.approx(corners1[::-1])
 
 
 def test_duplicate_ids_exclude_all_ambiguous_observations():

@@ -4,7 +4,7 @@ from functools import lru_cache
 import cv2
 from flask import Flask, Response, jsonify, render_template, request
 
-from correspondence_guide import predict_correspondence
+from camera.common.correspondence_guide import predict_correspondence
 from .annotations import AnnotationStore, RevisionConflict, validate_document
 from .reports import json_text
 from .session_io import WaveSession

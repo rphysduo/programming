@@ -13,10 +13,9 @@ import pytest
 
 
 CAMERA_DIR = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(CAMERA_DIR))
 
-from charuco_common import get_board  # noqa: E402
-from charuco_geometry_diagnostic import (  # noqa: E402
+from camera.common.charuco_common import get_board  # noqa: E402
+from camera.diagnostics.charuco_geometry_diagnostic import (  # noqa: E402
     DiagnosticThresholds,
     StereoBoardCalibration,
     analyze_corner,
@@ -325,10 +324,12 @@ def test_roi_run_cli_outputs_and_preserves_calibrations(tmp_path):
     files = [CAMERA_DIR / n for n in names]
     before = [hashlib.sha256(p.read_bytes()).hexdigest() for p in files]
     out = tmp_path / "report"
-    cmd = [sys.executable, "charuco_geometry_diagnostic.py", "--pair-dir",
-           "validation/pairs/pair_0018_20261029_142637", "--roi-file",
-           "diagnostics/pair_0018_direct_board_roi.json", "--output-dir", str(out)]
-    result = subprocess.run(cmd, cwd=CAMERA_DIR, capture_output=True, text=True)
+    cmd = [sys.executable, "-m", "camera", "diagnose", "--pair-dir",
+           "camera/validation/pairs/pair_0018_20261029_142637", "--roi-file",
+           "camera/diagnostics/pair_0018_direct_board_roi.json", "--output-dir", str(out),
+           "--param0", str(files[0]), "--param1", str(files[1]),
+           "--stereo", str(files[2]), "--tank", str(files[3])]
+    result = subprocess.run(cmd, cwd=CAMERA_DIR.parent, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     data = json.loads((out / "charuco_geometry_diagnostic.json").read_text())
     assert data["audit"]["tank_transform_identity_placeholder"]

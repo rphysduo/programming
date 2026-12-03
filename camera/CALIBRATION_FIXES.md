@@ -94,27 +94,10 @@ and no reflections or other board are visible, explicitly choose
 `--allow-full-frame` instead. Duplicate-ID removal alone cannot distinguish a
 single coherent reflected board.
 
-Example future stereo candidate, keeping the successful active intrinsics:
 
-```bash
-python calibrate_studio.py --board small --cam0 0 --cam1 1 \
-  --allow-full-frame \
-  --param0 cam0_intrinsics.npz --param1 cam1_intrinsics.npz \
-  --output ../outputs/candidates/stereo_candidate_run01.npz
-```
-
-Example future world candidate:
-
-```bash
-python web_calibrate.py --mode world --board long --cam0 0 --cam1 1 \
-  --roi-file direct_board_roi.json --samples 10 --max-world-rms-px 3 \
-  --param0 cam0_intrinsics.npz --param1 cam1_intrinsics.npz \
-  --world-output ../outputs/candidates/tank_candidate_run01.npz
-```
-
-Both require deliberate captures on stationary targets. No new candidate is
-automatically promoted to an active file. Validate its geometry and independent
-physical distances/heights with explicit paths and a fresh session first.
+Use the [calibration workflow](WORKFLOW.md#2-establish-or-update-calibration)
+for new stereo and world candidates. Deliberately capture stationary targets,
+then check the explicit candidate paths in a fresh validation session.
 
 ## Why the screenshot used older parameters
 
@@ -127,9 +110,9 @@ Sessions intentionally retain their original calibration snapshots. To validate
 the current active files, create a **new** session:
 
 ```bash
-python validate_stereo_3d.py capture --calib-dir . \
-  --session ../outputs/dry_current_run01 --auto 3 --no-gui --interval 1
-python validate_stereo_3d.py label --session ../outputs/dry_current_run01
+python -m camera validate capture --calib-dir camera \
+  --session outputs/dry_current_run01 --auto 3 --no-gui --interval 1
+python -m camera validate label --session outputs/dry_current_run01
 ```
 
 Check the baseline in the new label-page banner. Expanding it shows paths,
@@ -141,7 +124,7 @@ not verified physical position; all X/Y/Z coordinates remain available.
 
 ```bash
 python -m pytest camera/tests
-python camera/validate_stereo_3d.py selftest
+python -m camera validate selftest
 ```
 
 Run these from the repository root. Regression tests cover NaN/collinear/

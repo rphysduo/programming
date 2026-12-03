@@ -10,8 +10,8 @@ import subprocess
 import cv2
 import numpy as np
 
-from record_stereo_waves import CAMERAS, TIMING_WARNING
-from validate_stereo_3d import read_json
+from camera.recording.record_stereo_waves import CAMERAS, TIMING_WARNING
+from camera.static_validation.validate_stereo_3d import read_json
 from .session_io import WaveSession, distribution, timestamp_summary
 
 
@@ -47,8 +47,7 @@ def code_version():
         dirty = bool(subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=normal'], cwd=root, text=True))
     except (OSError, subprocess.CalledProcessError):
         return dict(commit=None, dirty=None)
-    files = [root / 'camera' / 'analyze_wave_trial.py']
-    files.extend(sorted((root / 'camera' / 'wave_analysis').rglob('*')))
+    files = sorted((root / 'camera' / 'wave_analysis').rglob('*'))
     digests = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
                for p in files if p.is_file() and '__pycache__' not in p.parts}
     return dict(commit=sha, dirty=dirty, implementation_sha256=digests)

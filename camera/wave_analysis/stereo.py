@@ -2,7 +2,7 @@
 import numpy as np
 import cv2
 
-from validate_stereo_3d import cam0_to_board, triangulate_point
+from camera.static_validation.validate_stereo_3d import cam0_to_board, triangulate_point
 from .annotations import validate_document
 from .reports import json_text, output_path, write_csv
 

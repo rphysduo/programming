@@ -1,6 +1,5 @@
 """Cross-camera guides must preserve distortion, direction and independent clicks."""
 import json
-import sys
 from copy import deepcopy
 from pathlib import Path
 
@@ -8,9 +7,8 @@ import cv2
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from correspondence_guide import predict_correspondence
-from validate_stereo_3d import Calibration, create_label_web_app
+from camera.common.correspondence_guide import predict_correspondence
+from camera.static_validation.validate_stereo_3d import Calibration, create_label_web_app
 
 
 @pytest.fixture

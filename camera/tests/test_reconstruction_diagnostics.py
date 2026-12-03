@@ -1,7 +1,6 @@
 """Keep board-Z signs separate from camera cheirality and explain rejections."""
 
 import json
-import sys
 from pathlib import Path
 
 import cv2
@@ -9,10 +8,9 @@ import numpy as np
 import pytest
 
 CAMERA_DIR = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(CAMERA_DIR))
 
-from reconstruction_diagnostics import describe_point_flags
-from validate_stereo_3d import (
+from camera.static_validation.reconstruction_diagnostics import describe_point_flags
+from camera.static_validation.validate_stereo_3d import (
     Calibration, HIGH_REPROJ_PX, HIGH_EPIPOLAR_PX, REJECT_PARALLAX_DEG,
     board_to_cam0, board_up_direction, create_label_web_app, enrich_labeled_points,
     project_board_frame_px, triangulate_point,

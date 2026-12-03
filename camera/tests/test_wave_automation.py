@@ -5,13 +5,13 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pytest
-from wave_analysis.auto_tracking import propose_tracks, packet_candidates
-from wave_analysis.suggestions import suggest_trace, evaluate_traces, suggest_document
-from wave_analysis.prediction import snapshots, train_prediction, infer
-from wave_analysis.pipeline import table, digest
-from wave_analysis.annotation_web import create_app
-from wave_analysis.annotations import empty_document, AnnotationStore
-from wave_analysis.session_io import WaveSession
+from camera.wave_analysis.auto_tracking import propose_tracks, packet_candidates
+from camera.wave_analysis.suggestions import suggest_trace, evaluate_traces, suggest_document
+from camera.wave_analysis.prediction import snapshots, train_prediction, infer
+from camera.wave_analysis.pipeline import table, digest
+from camera.wave_analysis.annotation_web import create_app
+from camera.wave_analysis.annotations import empty_document, AnnotationStore
+from camera.wave_analysis.session_io import WaveSession
 from test_wave_physics import configuration
 
 
@@ -195,7 +195,7 @@ def test_preprocessing_and_selection_do_not_read_test_values(tmp_path):
 
 
 def test_cli_tracking_evaluation_holdout_and_prediction(tmp_path, wave_session):
-    from analyze_wave_trial import main
+    from camera.wave_analysis.analyze_wave_trial import main
     session = WaveSession(wave_session)
     reference = tmp_path/'outputs'/'manual'
     store = AnnotationStore(session, reference)
@@ -213,7 +213,7 @@ def test_cli_tracking_evaluation_holdout_and_prediction(tmp_path, wave_session):
 
 
 def test_patch_suggestions_keep_geometry_separate_from_human_identity(wave_session):
-    from wave_analysis.suggestions import suggest_matches
+    from camera.wave_analysis.suggestions import suggest_matches
     session = WaveSession(wave_session)
     rng = np.random.default_rng(18)
     image = rng.integers(0, 256, (48,64,3), dtype=np.uint8)
@@ -241,7 +241,7 @@ def test_packet_trajectory_is_independent_of_crest_speed():
 
 
 def test_cli_track_emits_reviewable_proposals(tmp_path):
-    from analyze_wave_trial import main
+    from camera.wave_analysis.analyze_wave_trial import main
     p, f = moving(); source=tmp_path/'outputs'/'measurements'; source.mkdir(parents=True)
     (source/'measurements.json').write_text(json.dumps(dict(profiles=p, features=f, config=configuration(), breaking_events=[])))
     (source/'analysis_manifest.json').write_text(json.dumps(dict(measurements_sha256=digest(source/'measurements.json'))))
@@ -252,7 +252,7 @@ def test_cli_track_emits_reviewable_proposals(tmp_path):
 
 
 def test_synthetic_complete_demo(tmp_path):
-    from demo_wave_automation import run
+    from camera.wave_analysis.demo_wave_automation import run
     result=run(tmp_path/'outputs'/'demo')
     assert result['automatic_tracks'] >= 1
     assert result['prediction']['location']['status']=='conditional_on_breaking'
@@ -260,7 +260,7 @@ def test_synthetic_complete_demo(tmp_path):
 
 
 def test_dataset_exports_past_only_velocity(tmp_path):
-    from wave_analysis.dataset import build_dataset
+    from camera.wave_analysis.dataset import build_dataset
     source=tmp_path/'outputs'/'measured'; source.mkdir(parents=True)
     config=configuration()
     profile=dict(pair_index=2,time_s=.2,pair=dict(cameras={c:dict(elapsed_ns=200_000_000) for c in ('cam0','cam1')}))

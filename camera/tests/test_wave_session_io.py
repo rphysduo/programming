@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from wave_analysis.reports import inspect_trial
-from wave_analysis.session_io import WaveSession, read_timestamps, timestamp_summary
-from validate_stereo_3d import sha256_file
+from camera.wave_analysis.reports import inspect_trial
+from camera.wave_analysis.session_io import WaveSession, read_timestamps, timestamp_summary
+from camera.static_validation.validate_stereo_3d import sha256_file
 
 
 def test_inspection_is_read_only_and_uses_real_intervals(wave_session, tmp_path):

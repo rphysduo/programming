@@ -2,14 +2,12 @@
 import csv
 import json
 from pathlib import Path
-import sys
 
 import cv2
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from validate_stereo_3d import CALIB_NAMES, sha256_file
+from camera.static_validation.validate_stereo_3d import CALIB_NAMES, sha256_file
 
 
 @pytest.fixture

@@ -83,8 +83,8 @@ No tank coordinates are certified by this diagnostic.
 
 ## Reproduce the saved October 29 example
 
-Run from `/home/nicholas/programming/camera` on the lab computer, or your own
-checkout's `camera/` directory. Use the existing Python environment with NumPy
+Run from the repository root that contains `camera/`, typically
+`~/programming` on the lab computer. Use the existing Python environment with NumPy
 and OpenCV's `aruco.CharucoDetector`. These tools use Python 3.10+ syntax; an
 original Jetson Nano's stock Python 3.6 is insufficient. Offline analysis can
 run on a laptop using the unchanged calibration files and raw image pairs.
@@ -92,29 +92,31 @@ Node is not involved. Matplotlib is optional for the plots; JSON/CSV and image
 overlays work without it.
 
 ```bash
-cd /home/nicholas/programming/camera
+cd ~/programming
 # Activate your existing camera environment here, if it is not already active.
 python -c "import sys, cv2, numpy; print(sys.version); print(cv2.__version__); assert hasattr(cv2.aruco, 'CharucoDetector')"
 
 # Inspect exact current inputs without capturing or solving any calibration.
-python charuco_geometry_diagnostic.py --inspect-calibration \
-  --param0 ./cam0_intrinsics.npz --param1 ./cam1_intrinsics.npz \
-  --stereo ./stereo_params.npz --tank ./tank_alignment.npz \
-  --output-dir ../outputs/board_audit_run01
+python -m camera diagnose --inspect-calibration \
+  --param0 camera/cam0_intrinsics.npz --param1 camera/cam1_intrinsics.npz \
+  --stereo camera/stereo_params.npz --tank camera/tank_alignment.npz \
+  --output-dir outputs/board_audit_run01
 
 # Review the supplied polygon against the direct board, at raw resolution.
-python charuco_geometry_diagnostic.py \
-  --pair-dir validation/pairs/pair_0018_20261029_142637 \
-  --roi-file diagnostics/pair_0018_direct_board_roi.json \
-  --preview-only --output-dir ../outputs/board_preview_run01
+python -m camera diagnose \
+  --param0 camera/cam0_intrinsics.npz --param1 camera/cam1_intrinsics.npz \
+  --stereo camera/stereo_params.npz --tank camera/tank_alignment.npz \
+  --pair-dir camera/validation/pairs/pair_0018_20261029_142637 \
+  --roi-file camera/diagnostics/pair_0018_direct_board_roi.json \
+  --preview-only --output-dir outputs/board_preview_run01
 
 # Analyze ALL coherent common corners, including geometrically invalid results.
-python charuco_geometry_diagnostic.py \
-  --param0 ./cam0_intrinsics.npz --param1 ./cam1_intrinsics.npz \
-  --stereo ./stereo_params.npz --tank ./tank_alignment.npz \
-  --pair-dir validation/pairs/pair_0018_20261029_142637 \
-  --roi-file diagnostics/pair_0018_direct_board_roi.json \
-  --max-corners 0 --output-dir ../outputs/board_pair0018_run01
+python -m camera diagnose \
+  --param0 camera/cam0_intrinsics.npz --param1 camera/cam1_intrinsics.npz \
+  --stereo camera/stereo_params.npz --tank camera/tank_alignment.npz \
+  --pair-dir camera/validation/pairs/pair_0018_20261029_142637 \
+  --roi-file camera/diagnostics/pair_0018_direct_board_roi.json \
+  --max-corners 0 --output-dir outputs/board_pair0018_run01
 ```
 
 Every output directory must be new; existing runs are refused rather than
@@ -158,8 +160,8 @@ they do not establish independent intrinsic, print-scale or off-plane accuracy.
    silently come from a prior session:
 
    ```bash
-   python validate_stereo_3d.py capture --calib-dir . \
-     --session ../outputs/board_fresh_run01 \
+   python -m camera validate capture --calib-dir camera \
+     --session outputs/board_fresh_run01 \
      --cam0 0 --cam1 1 --width 1920 --height 1080 --fps 30 --focus 30 \
      --auto 3 --no-gui --interval 1
    ```
@@ -190,14 +192,14 @@ they do not establish independent intrinsic, print-scale or off-plane accuracy.
    name printed by capture):
 
    ```bash
-   python charuco_geometry_diagnostic.py \
-     --param0 ../outputs/board_fresh_run01/calibration/cam0_intrinsics.npz \
-     --param1 ../outputs/board_fresh_run01/calibration/cam1_intrinsics.npz \
-     --stereo ../outputs/board_fresh_run01/calibration/stereo_params.npz \
-     --tank ../outputs/board_fresh_run01/calibration/tank_alignment.npz \
-     --pair-dir ../outputs/board_fresh_run01/pairs/PAIR_DIRECTORY \
-     --roi-file ../outputs/fresh_direct_board_roi.json \
-     --max-corners 0 --output-dir ../outputs/fresh_pair01_report
+   python -m camera diagnose \
+     --param0 outputs/board_fresh_run01/calibration/cam0_intrinsics.npz \
+     --param1 outputs/board_fresh_run01/calibration/cam1_intrinsics.npz \
+     --stereo outputs/board_fresh_run01/calibration/stereo_params.npz \
+     --tank outputs/board_fresh_run01/calibration/tank_alignment.npz \
+     --pair-dir outputs/board_fresh_run01/pairs/PAIR_DIRECTORY \
+     --roi-file outputs/fresh_direct_board_roi.json \
+     --max-corners 0 --output-dir outputs/fresh_pair01_report
    ```
 
 5. Compare signed residuals across board Y and image position over all three
@@ -236,7 +238,7 @@ From the repository root:
 
 ```bash
 python -m pytest camera/tests/test_charuco_geometry_diagnostic.py
-python camera/validate_stereo_3d.py selftest
+python -m camera validate selftest
 ```
 
 Synthetic tests include ideal geometry, opposite rolls with distortion,
@@ -250,9 +252,9 @@ label the same two dot centers `A` and `B` in both raw images over at least
 three stationary pairs, and create a fresh plan:
 
 ```bash
-python validate_stereo_3d.py capture --session ../outputs/ruler_run01 --calib-dir .
-python validate_stereo_3d.py label --session ../outputs/ruler_run01
-python validate_stereo_3d.py plan --session ../outputs/ruler_run01
+python -m camera validate capture --session outputs/ruler_run01 --calib-dir camera
+python -m camera validate label --session outputs/ruler_run01
+python -m camera validate plan --session outputs/ruler_run01
 ```
 
 Edit only the new `measurement_plan.json`, retaining its other fields, with:
@@ -263,7 +265,7 @@ Edit only the new `measurement_plan.json`, retaining its other fields, with:
 ]
 ```
 
-Then run `python validate_stereo_3d.py measure --session ../outputs/ruler_run01`.
+Then run `python -m camera validate measure --session outputs/ruler_run01`.
 The 155 mm value is comparison truth only. Do not rescale results. Repeat
 across the width, along the tank, and at independently measured off-plane
 heights. Only afterward establish measured tank Y/up-Z axes and a still-water

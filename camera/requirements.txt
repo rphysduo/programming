@@ -1,0 +1,5 @@
+# Portable camera + recorded-wave analysis setup. Keep one OpenCV distribution.
+numpy
+opencv-contrib-python
+Flask
+-r wave_analysis/requirements.txt

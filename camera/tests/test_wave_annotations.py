@@ -5,11 +5,11 @@ import json
 
 import pytest
 
-from wave_analysis.annotations import AnnotationStore, RevisionConflict, empty_document, validate_document
-from wave_analysis.annotation_web import create_app
-from wave_analysis.session_io import WaveSession
-from wave_analysis.stereo import reconstruct_document, extract_annotations
-from validate_stereo_3d import sha256_file
+from camera.wave_analysis.annotations import AnnotationStore, RevisionConflict, empty_document, validate_document
+from camera.wave_analysis.annotation_web import create_app
+from camera.wave_analysis.session_io import WaveSession
+from camera.wave_analysis.stereo import reconstruct_document, extract_annotations
+from camera.static_validation.validate_stereo_3d import sha256_file
 
 
 def point(status='verified'):

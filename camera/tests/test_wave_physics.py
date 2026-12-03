@@ -5,15 +5,15 @@ import json
 import numpy as np
 import pytest
 
-from wave_analysis.config import template, validate_config
-from wave_analysis.profiles import build_profiles
-from wave_analysis.wave_features import measure_segment, linear_reference
-from wave_analysis.tracking import fit_track, reviewed_tracks
-from wave_analysis.annotations import AnnotationStore, empty_document
-from wave_analysis.session_io import WaveSession
-from wave_analysis.stereo import extract_annotations
-from wave_analysis.pipeline import measure_analysis
-from wave_analysis.dataset import build_dataset, reviewed_outcome
+from camera.wave_analysis.config import template, validate_config
+from camera.wave_analysis.profiles import build_profiles
+from camera.wave_analysis.wave_features import measure_segment, linear_reference
+from camera.wave_analysis.tracking import fit_track, reviewed_tracks
+from camera.wave_analysis.annotations import AnnotationStore, empty_document
+from camera.wave_analysis.session_io import WaveSession
+from camera.wave_analysis.stereo import extract_annotations
+from camera.wave_analysis.pipeline import measure_analysis
+from camera.wave_analysis.dataset import build_dataset, reviewed_outcome
 
 
 def configuration(hashes=None):
@@ -258,7 +258,7 @@ def test_reviewed_packet_speed_and_unknown_reference_rejection():
 
 
 def test_cli_config_template_is_incomplete_and_non_destructive(wave_session,tmp_path):
-    from analyze_wave_trial import main
+    from camera.wave_analysis.analyze_wave_trial import main
     destination=tmp_path/'outputs'/'config.json'
     assert main(['init-config','--session',str(wave_session),'--output',str(destination)])==0
     config=json.loads(destination.read_text())
@@ -272,7 +272,7 @@ def test_cli_config_template_is_incomplete_and_non_destructive(wave_session,tmp_
 
 
 def test_dataset_whole_trial_splits_and_post_onset_exclusion(tmp_path):
-    from wave_analysis.pipeline import digest
+    from camera.wave_analysis.pipeline import digest
     directories=[]
     assignments={}
     for split in ('train','validation','test'):
