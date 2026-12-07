@@ -92,6 +92,29 @@ def test_breaking_requires_outcome_visibility_and_stores_original_time(wave_sess
     assert saved['breaking']['onset_observation']['frame_index']==0
 
 
+def test_delete_breaking_location_saves_new_revision_with_event_intact(wave_session, tmp_path):
+    folder = tmp_path / 'outputs' / 'annotations'
+    client = create_app(wave_session, folder).test_client()
+    assert b'Delete breaking point' in client.get('/').data
+    data = document()
+    data['breaking'].update(observed='yes', wave_id='W01', onset_camera='cam1',
+                            onset_pixel=[20, 30], notes='Onset verified')
+    first = client.post('/api/pairs/0', json=data)
+    assert first.status_code == 200
+    original = first.get_json()['document']
+
+    edited = deepcopy(original)
+    edited['breaking']['onset_pixel'] = None
+    response = client.post('/api/pairs/0', json=edited)
+    assert response.status_code == 200
+    reopened = client.get('/api/pairs/0').get_json()['document']
+    assert reopened['revision'] == 2
+    assert reopened['breaking'] == edited['breaking']
+    assert reopened['points'] == original['points']
+    prior = json.loads((folder / 'pair_00000/revision_000001.json').read_text())
+    assert prior['breaking']['onset_pixel'] == [20, 30]
+
+
 def test_masked_points_still_keep_geometry_and_flags(wave_session):
     data=document()
     data['masks']=[dict(id='mask',origin='human',confidence=1,kind='reflection',camera='cam0',

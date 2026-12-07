@@ -384,7 +384,10 @@ Open port 5005. This reads the videos directly: PNG export is unnecessary.
    moving a verified point returns it to uncertain. Record along-profile order.
 6. Review breaking with neighboring frames: yes/no/unknown, criterion, camera,
    confidence, notes and wave ID. **No** requires a complete visible outcome;
-   leaving view is unknown. Raw onset pixels are not metric tank locations.
+   leaving view is unknown. **Delete breaking point** clears the marker for
+   the current pair while keeping the event details. Change **Observed** to
+   **Unknown** if you also need to withdraw the outcome. Raw onset pixels are
+   not metric tank locations.
 7. **Save revision**, navigate away and return to confirm persistence. Earlier
    revisions remain on disk; a stale concurrent save is rejected.
 
