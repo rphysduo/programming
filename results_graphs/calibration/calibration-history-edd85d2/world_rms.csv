@@ -1,0 +1,16 @@
+run,date,cam0_rms_px,cam1_rms_px,world_baseline_mm,cam0_frames,cam1_frames,evidence,source,artifact,reported_capture_pairs,dropped_captures,evidence_detail
+"Oct 22
+first",2026-10-22,1.97,2.35,41.65,,,reported,RPhys_Codex_Full_Context_2026-11-03.md,,,,
+"Oct 22
+flattened",2026-10-22,1.31,1.86,39.7,,,reported,RPhys_Codex_Full_Context_2026-11-03.md,,3,18,Handoff documents the stationary-target uniqueness check.
+Oct 26,2026-10-26,1.55,1.99,40.405574304616415,10,10,reported,https://chatgpt.com/c/6aa838cf-6980-83ea-a41f-8d309cbc69d3,https://github.com/rphysduo/programming/blob/04b1cf1ca2c8115412835b3671915fd2166d26ea/camera/tank_alignment.npz,,0,Dated console screenshot shows 10 images per camera.
+Oct 29,2026-10-29,1.18,1.62,37.848908441909906,10,10,reported,https://chatgpt.com/c/6aa838cf-6980-83ea-a41f-8d309cbc69d3,https://github.com/rphysduo/programming/blob/74fdc9db50fcd684a02604559d8d299fe1407d4b/camera/tank_alignment.npz,,0,Dated console screenshot shows 10 images per camera.
+"Nov 3
+run 02",2026-11-03,1.062411644961403,1.5109540716633658,40.12490711029872,10,10,saved NPZ,https://github.com/rphysduo/programming/blob/5224a983b59c9e063850164363838dbdb03cf553/outputs/calibration/tank_alignment.npz,https://github.com/rphysduo/programming/blob/5224a983b59c9e063850164363838dbdb03cf553/outputs/calibration/tank_alignment.npz,,,
+"Nov 9*
+new mount",2026-11-09 first seen in Git,1.893708731823085,2.4298682492697905,102.9063100438135,10,10,saved NPZ,https://github.com/rphysduo/programming/blob/5b9247ea2bc5c2f73acbabf273a07f381fa62af9/outputs/calibration_new_mount01/tank_alignment.npz,https://github.com/rphysduo/programming/blob/5b9247ea2bc5c2f73acbabf273a07f381fa62af9/outputs/calibration_new_mount01/tank_alignment.npz,,,
+"Nov 9*
+new mount
+validation",2026-11-09 first seen in Git,1.940173436868083,1.911064934748135,103.70386768048674,10,10,saved NPZ,https://github.com/rphysduo/programming/blob/5b9247ea2bc5c2f73acbabf273a07f381fa62af9/outputs/validation_new_mount01/calibration/tank_alignment.npz,https://github.com/rphysduo/programming/blob/5b9247ea2bc5c2f73acbabf273a07f381fa62af9/outputs/validation_new_mount01/calibration/tank_alignment.npz,,,
+"Nov 9*
+flipped board",2026-11-09 first seen in Git,2.5170632702660236,2.7452028348713036,104.41220649366238,10,10,saved NPZ,https://github.com/rphysduo/programming/blob/5b9247ea2bc5c2f73acbabf273a07f381fa62af9/outputs/validation_flipped_board01/calibration/tank_alignment.npz,https://github.com/rphysduo/programming/blob/5b9247ea2bc5c2f73acbabf273a07f381fa62af9/outputs/validation_flipped_board01/calibration/tank_alignment.npz,,,
