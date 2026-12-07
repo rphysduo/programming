@@ -377,6 +377,11 @@ Open port 5005. This reads the videos directly: PNG export is unnecessary.
 3. Each candidate starts **Uncertain**. Select **Verified physical match** only
    when supported. Uncertain points can display preview board XYZ but do not
    enter the accepted physical profile. Keep unmatched points when ambiguous.
+   In **Selected observation**, set **Wave feature** to **Peak**, **Front trough**
+   or **Back trough**. The front trough is the adjacent trough ahead of the peak
+   in the direction of travel. The back trough is the adjacent trough behind it.
+   Use **Unclassified** for other points. The revision and
+   `surface_observations.csv` record the classification as `wave_feature`.
 4. In **Image trace**, click ordered vertices along one visible boundary and
    finish the trace. Trace each camera separately. Traces alone do not establish
    stereo identity or automatically become a wave profile.
@@ -475,6 +480,12 @@ no ε. Missing crossings mean As is unavailable.
   As under the declared propagation direction. These are not statistical moments.
 - Shape defaults to a local trough-to-trough mean; unequal troughs use their
   mean depth. These implementation conventions must accompany comparisons.
+- For a fixed midline, measure the calm water height before the trial in tank
+  coordinates, enter it as `still_water_z_mm`, and set `shape_reference` to
+  `still_water`. The measurement step uses the sampled profile to locate extrema
+  and interpolate the reference-level crossings. Annotate enough stereo points
+  along both slopes to bracket those crossings. The three landmark labels alone
+  leave the crossing positions unresolved.
 - Slopes are sampled derivatives; smoothing and uncertainty are conditional.
 - Linear finite-depth cp/cg are theoretical reference columns, not measured
   speeds. Sk/As uncertainty remains unavailable. A single-valued surface cannot

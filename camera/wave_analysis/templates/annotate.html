@@ -44,6 +44,12 @@
 <fieldset id="editor" disabled>
 <legend>Selected observation</legend>
 <label>Label <input id="label"></label>
+<label id="wave-feature-label" hidden>Wave feature <select id="wave-feature">
+<option value="">Unclassified</option>
+{% for value, name in wave_features.items() %}
+<option value="{{ value }}">{{ name }}</option>
+{% endfor %}
+</select><span class="hint"> Front is ahead of the peak in the direction of travel.</span></label>
 <label>Confidence, 0 to 1 <input id="confidence" type="number" min="0" max="1" step="0.05"></label>
 <label id="status-label">Correspondence <select id="status"><option value="uncertain">Uncertain</option><option value="verified">Verified physical match</option><option value="unmatched">Unmatched</option></select></label>
 <label id="direction-label">Trace direction <select id="direction"><option value="unknown">Unknown</option><option value="along_propagation">Vertices follow propagation</option></select></label>

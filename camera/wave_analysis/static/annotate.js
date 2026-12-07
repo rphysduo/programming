@@ -3,6 +3,8 @@ const $ = id => document.getElementById(id);
 let session, documentData, pairIndex = 0, selected = null, draft = null;
 let dirty = false, loading = false, guide = null, guideSequence = 0, geometrySequence = 0;
 const views = [];
+const waveFeatureNames = new Map(Array.from($('wave-feature').options,
+  option => [option.value, option.textContent]));
 
 async function api(url, body) {
   const options = body === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)};
@@ -22,6 +24,11 @@ function newObject() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   const id = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
   return {id, label:'', confidence:0.5, origin:'human', notes:''};
+}
+function pointLabel(item) {
+  const name = item.label || String(item.order + 1);
+  const feature = waveFeatureNames.get(item.wave_feature);
+  return feature ? `${name} · ${feature}` : name;
 }
 function cancelDraft() { draft = null; guide = null; guideSequence++; draw(); }
 function draw() { views.forEach(view => view.draw()); }
@@ -232,7 +239,7 @@ class View {
         if(active) item.vertices_px.forEach((point,i)=>this.marker(point,String(i+1),'#ffffff'));
       });
     }
-    documentData.points.forEach(item=>this.marker(item[`cam${this.camera}`],item.label||String(item.order+1),
+    documentData.points.forEach(item=>this.marker(item[`cam${this.camera}`],pointLabel(item),
       selected && selected.id===item.id?'#ffffff':item.status==='verified'?'#8ee58c':'#f4bf66'));
     if (draft && draft.camera===this.camera) {
       if(draft.vertices) {this.line(draft.vertices,'#ffdc6e');draft.vertices.forEach(p=>this.marker(p,'','#ffdc6e'));}
@@ -260,7 +267,7 @@ function addClick(camera,point) {
       const item={...newObject(),order:documentData.points.length,status:'uncertain',cam0:null,cam1:null};
       item[`cam${draft.camera}`]=draft.pixel;item[`cam${camera}`]=point;
       documentData.points.push(item);selected={group:'points',id:item.id};cancelDraft();changed();renderObjects();updateGeometry();
-      message('Candidate saved in the editor. Review its physical identity and set Verified when supported.');
+      message('Candidate added. Set its wave feature in the editor and mark it Verified when supported.');
     }
   } else if(mode==='onset') {
     documentData.breaking.onset_camera=`cam${camera}`;
@@ -278,15 +285,18 @@ function renderObjects() {
   for(const group of ['points','traces','masks']) {
     documentData[group].forEach((item,index)=>{
       const button=document.createElement('button');
-      button.textContent=`${group==='points'?'Point':group==='traces'?'Trace':'Mask'} ${item.label||index+1}`;
+      if (group === 'points') button.textContent = `Point ${pointLabel(item)}`;
+      else button.textContent = `${group === 'traces' ? 'Trace' : 'Mask'} ${item.label || index + 1}`;
       button.classList.toggle('active',Boolean(selected && item.id===selected.id));
       button.onclick=()=>{selected={group,id:item.id};$('mode').value='select';cancelDraft();renderObjects();};
       container.append(button);
     });
   }
   const item=currentObject();$('editor').disabled=!item;
+  $('wave-feature-label').hidden = !item || selected.group !== 'points';
   if(item) {
     $('label').value=item.label||'';$('confidence').value=item.confidence;$('object-notes').value=item.notes||'';
+    $('wave-feature').value = item.wave_feature || '';
     $('status-label').hidden=selected.group!=='points';$('direction-label').hidden=selected.group!=='traces';
     $('status').value=item.status||'uncertain';$('direction').value=item.direction||'unknown';
     $('origin').textContent=`Origin ${item.origin}, reviewed ${item.human_reviewed===true}. ${selected.group==='points'?'Drag either observation to correct its position. Editing a verified point returns it to uncertain.':'Select a vertex and drag to edit its position.'}`;
@@ -312,7 +322,7 @@ function renderGeometry(rows) {
       xyz = geometry.X_board_mm.map(format).join(', ');
       if (item.status !== 'verified') xyz += ' (preview)';
     }
-    const cells=[item.label||String(item.order+1),item.status,xyz,
+    const cells=[pointLabel(item),item.status,xyz,
       geometry?(geometry.valid?'Pass':'Fail'):'—',geometry?`${format(geometry.reproj_error_cam0_px)} / ${format(geometry.reproj_error_cam1_px)}`:'—',
       geometry?format(geometry.epipolar_sampson_px):'—',
       [...(geometry?geometry.flags:[]),...(item.mask_ids.length?['inside exclusion mask']:[])].join(', ')];
@@ -396,6 +406,16 @@ for(const [id,key] of [['label','label'],['confidence','confidence'],['status','
   item[key]=id==='confidence'?Number($(id).value):$(id).value;
   if(id==='status' && item.status==='verified' && item.origin==='machine') item.human_reviewed=true;
   changed();renderObjects();updateGeometry();
+};
+$('wave-feature').onchange = () => {
+  if (selected?.group !== 'points') return;
+  const item = currentObject();
+  const feature = $('wave-feature').value;
+  if (feature) item.wave_feature = feature;
+  else delete item.wave_feature;
+  changed();
+  renderObjects();
+  updateGeometry();
 };
 $('notes').oninput=()=>{documentData.notes=$('notes').value;changed();};
 $('delete-onset').onclick = () => {

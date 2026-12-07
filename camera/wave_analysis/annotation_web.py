@@ -5,7 +5,7 @@ import cv2
 from flask import Flask, Response, jsonify, render_template, request
 
 from camera.common.correspondence_guide import predict_correspondence
-from .annotations import AnnotationStore, RevisionConflict, validate_document
+from .annotations import AnnotationStore, RevisionConflict, WAVE_FEATURES, validate_document
 from .reports import json_text
 from .session_io import WaveSession
 from .stereo import reconstruct_document
@@ -31,7 +31,7 @@ def create_app(session_path, output_dir):
 
     @app.get('/')
     def index():
-        return render_template('annotate.html')
+        return render_template('annotate.html', wave_features=WAVE_FEATURES)
 
     @app.get('/api/session')
     def metadata():

@@ -21,6 +21,12 @@ function loadEditor() {
   };
   element('mode').value = 'point';
   element('guide').checked = false;
+  element('wave-feature').options = [
+    {value: '', textContent: 'Unclassified'},
+    {value: 'peak', textContent: 'Peak'},
+    {value: 'front_trough', textContent: 'Front trough'},
+    {value: 'back_trough', textContent: 'Back trough'},
+  ];
 
   const context = vm.createContext({
     // Plain HTTP on a Jetson IP exposes getRandomValues but not randomUUID.
@@ -56,6 +62,35 @@ test('a second camera click creates a point on a plain HTTP lab page', () => {
   assert.match(points[0].id, /^[a-f0-9]{32}$/);
   assert.match(points[1].id, /^[a-f0-9]{32}$/);
   assert.notEqual(points[0].id, points[1].id);
+});
+
+test('the selected point can be classified and cleared without changing its name or pixels', () => {
+  const {context, element} = loadEditor();
+  vm.runInContext(`
+    draw = () => {};
+    renderObjects = () => {};
+    updateGeometry = () => {};
+    documentData = {points: []};
+    addClick(0, [10, 20]);
+    addClick(1, [30, 40]);
+    currentObject().label = 'wave 1';
+  `, context);
+
+  const feature = element('wave-feature');
+  for (const [value, name] of [['peak', 'Peak'], ['front_trough', 'Front trough'],
+                                ['back_trough', 'Back trough']]) {
+    feature.value = value;
+    feature.onchange();
+    assert.equal(vm.runInContext('currentObject().wave_feature', context), value);
+    assert.equal(vm.runInContext('pointLabel(currentObject())', context), `wave 1 · ${name}`);
+  }
+  assert.equal(element('save-state').textContent, 'Unsaved changes');
+  feature.value = '';
+  feature.onchange();
+  const point = JSON.parse(vm.runInContext('JSON.stringify(currentObject())', context));
+  assert.equal('wave_feature' in point, false);
+  assert.equal(point.label, 'wave 1');
+  assert.deepEqual([point.cam0, point.cam1], [[10, 20], [30, 40]]);
 });
 
 test('magnifier centers the raw cursor pixel after zoom and pan, and hides off the image', () => {
