@@ -298,6 +298,7 @@ function renderBreaking() {
   $('breaking').value=event.observed;$('wave-id').value=event.wave_id;$('onset-camera').value=event.onset_camera||'';
   $('breaking-confidence').value=event.confidence;$('complete').checked=event.observation_complete;
   $('criterion').value=event.criterion;$('breaking-notes').value=event.notes;
+  $('delete-onset').disabled = !event.onset_pixel;
   $('onset-info').textContent=event.onset_camera?`Onset assigned to ${event.onset_camera}, original frame ${documentData.pair.cameras[event.onset_camera].frame_index}. Location ${event.onset_pixel?event.onset_pixel.map(v=>v.toFixed(2)).join(', ')+' raw px':'unspecified'}.`:'';
 }
 function renderGeometry(rows) {
@@ -397,6 +398,15 @@ for(const [id,key] of [['label','label'],['confidence','confidence'],['status','
   changed();renderObjects();updateGeometry();
 };
 $('notes').oninput=()=>{documentData.notes=$('notes').value;changed();};
+$('delete-onset').onclick = () => {
+  const event = documentData?.breaking;
+  if (!event?.onset_pixel) return;
+  event.onset_pixel = null;
+  changed();
+  renderBreaking();
+  draw();
+  message('Breaking point removed. Save revision to keep the change.');
+};
 for(const id of ['breaking','wave-id','onset-camera','breaking-confidence','complete','criterion','breaking-notes']) $(id).onchange=()=>{
   const event=documentData.breaking;
   event.observed=$('breaking').value;event.wave_id=$('wave-id').value;event.onset_camera=$('onset-camera').value||null;

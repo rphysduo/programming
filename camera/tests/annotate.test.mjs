@@ -97,3 +97,36 @@ test('magnifier centers the raw cursor pixel after zoom and pan, and hides off t
   canvas.listeners.pointermove({clientX:80, clientY:90});
   assert.equal(lens.hidden, true);
 });
+
+test('deleting a breaking point clears the marker and keeps the event details', () => {
+  const {context, element} = loadEditor();
+  const event = {
+    observed: 'unknown', wave_id: 'W01', onset_camera: null, onset_pixel: null,
+    confidence: 0.8, observation_complete: false, criterion: 'Crest overturns',
+    notes: 'Confirmed in adjacent frames',
+  };
+  context.breakingEvent = event;
+  element('mode').value = 'onset';
+  vm.runInContext(`
+    let redraws = 0;
+    draw = () => { redraws++; };
+    documentData = {
+      breaking: breakingEvent,
+      pair: {cameras: {cam1: {frame_index: 12}}},
+    };
+    renderBreaking();
+  `, context);
+
+  const button = element('delete-onset');
+  assert.equal(button.disabled, true);
+  vm.runInContext('addClick(1, [30, 40]);', context);
+  assert.equal(button.disabled, false);
+  const expectedEvent = {...event, onset_pixel: null};
+  button.onclick();
+
+  assert.deepEqual(event, expectedEvent);
+  assert.equal(button.disabled, true);
+  assert.match(element('onset-info').textContent, /Location unspecified/);
+  assert.equal(element('save-state').textContent, 'Unsaved changes');
+  assert.equal(vm.runInContext('redraws', context), 2);
+});
