@@ -44,6 +44,12 @@
 <fieldset id="editor" disabled>
 <legend>Selected observation</legend>
 <label>Label <input id="label"></label>
+<label id="wave-feature-label" hidden>Wave feature <select id="wave-feature">
+<option value="">Unclassified</option>
+{% for value, name in wave_features.items() %}
+<option value="{{ value }}">{{ name }}</option>
+{% endfor %}
+</select><span class="hint"> Tag the peak and its adjacent troughs for a landmark estimate. Front is ahead of the peak in the direction of travel.</span></label>
 <label>Confidence, 0 to 1 <input id="confidence" type="number" min="0" max="1" step="0.05"></label>
 <label id="status-label">Correspondence <select id="status"><option value="uncertain">Uncertain</option><option value="verified">Verified physical match</option><option value="unmatched">Unmatched</option></select></label>
 <label id="direction-label">Trace direction <select id="direction"><option value="unknown">Unknown</option><option value="along_propagation">Vertices follow propagation</option></select></label>
@@ -51,6 +57,12 @@
 <p id="origin"></p>
 </fieldset>
 <label>Frame review notes <textarea id="notes" rows="2"></textarea></label>
+<div id="landmark-preview" hidden>
+<h3>Landmark asymmetry estimate</h3>
+<p class="hint">The midline is the measured average water-surface elevation in the loaded configuration. Crossings are estimated along straight lines from the peak to each trough.</p>
+<p id="landmark-mean"></p>
+<p id="landmark-result" role="status"></p>
+</div>
 </section>
 <section>
 <h2>Breaking event</h2>

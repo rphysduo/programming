@@ -46,8 +46,45 @@ def smooth(y, eta, window):
 
 
 def crossing(y0, y1, e0, e1):
-    """Linear still-water crossing between bracketing measured samples."""
+    """Interpolate the zero crossing of elevations relative to a reference."""
     return float(y0-e0*(y1-y0)/(e1-e0))
+
+
+def depth_at(y_m, config):
+    """Return local still-water depth in meters where the bottom is supported."""
+    depth = config['still_water_depth_mm']
+    y_mm = y_m*1000
+    bottom = config['bottom_profile_yz_mm']
+    if bottom is not None:
+        bottom = np.asarray(bottom)
+        if not bottom[0, 0] <= y_mm <= bottom[-1, 0]:
+            return None
+        depth = config['still_water_z_mm'] - np.interp(y_mm, bottom[:, 0], bottom[:, 1])
+    elif config['ramp_start_y_mm'] is not None and y_mm >= config['ramp_start_y_mm']:
+        return None
+    return depth/1000 if depth is not None and depth > 0 else None
+
+
+def add_wavelengths(waves, candidate_y, direction):
+    """Attach next-crest wavelength without skipping a known candidate crest."""
+    ordered = sorted(waves, key=lambda w: direction*w['crest_y_m'])
+    for a, b in zip(ordered, ordered[1:]):
+        low, high = sorted((a['crest_y_m'], b['crest_y_m']))
+        if any(low < y < high for y in candidate_y):
+            a['flags'].append('unresolved_intervening_crest')
+            continue
+        wavelength = high-low
+        a.update(wavelength_m=wavelength, steepness=float(np.pi*a['height_m']/wavelength))
+        if a['crest_sigma_y_m'] is not None and b['crest_sigma_y_m'] is not None:
+            a['wavelength_sigma_m'] = float(np.hypot(a['crest_sigma_y_m'], b['crest_sigma_y_m']))
+            if a['height_sigma_m'] is not None:
+                a['steepness_sigma'] = float(a['steepness']*np.hypot(a['height_sigma_m']/a['height_m'],
+                                                               a['wavelength_sigma_m']/wavelength))
+        if a['depth_m'] is not None:
+            a.update(linear_reference(wavelength, a['depth_m']))
+    for wave in waves:
+        if wave['wavelength_m'] is None:
+            wave['flags'].append('no_next_supported_crest')
 
 
 def measure_segment(points, config, segment_id=0):
@@ -106,14 +143,7 @@ def measure_segment(points, config, segment_id=0):
             distances = (front_cross-y[i], y[i]-back_cross)
             bfront, brear = distances if direction==1 else distances[::-1]
             asymmetry = bfront/brear-1 if min(bfront,brear)>0 else None
-        depth = config['still_water_depth_mm']
-        bottom = config['bottom_profile_yz_mm']
-        if bottom is not None:
-            bottom = np.asarray(bottom)
-            depth = config['still_water_z_mm']-np.interp(y[i]*1000,bottom[:,0],bottom[:,1]) if bottom[0,0]<=y[i]*1000<=bottom[-1,0] else None
-        elif config['ramp_start_y_mm'] is not None and y[i]*1000 >= config['ramp_start_y_mm']:
-            depth = None  # Constant depth is not extended over an unmeasured ramp.
-        depth = depth/1000 if depth is not None and depth>0 else None
+        depth = depth_at(y[i], config)
         front = slope[i:r+1] if direction==1 else slope[l:i+1]
         rear = slope[l:i+1] if direction==1 else slope[i:r+1]
         sigma = [points[j].get('sigma_eta_m') for j in (l,i,r)]
@@ -128,6 +158,7 @@ def measure_segment(points, config, segment_id=0):
             height_m=float(height), height_sigma_m=height_sigma, wavelength_m=None, wavelength_sigma_m=None,
             steepness=None, steepness_sigma=None, skewness_sigma=None, asymmetry_sigma=None,
             skewness=float(a1/a2-1), asymmetry=None if asymmetry is None else float(asymmetry),
+            asymmetry_method='sampled_profile_crossings' if asymmetry is not None else None,
             front_width_m=bfront, rear_width_m=brear,
             max_front_slope=float(np.max(np.abs(front))), max_rear_slope=float(np.max(np.abs(rear))),
             depth_m=depth, H_over_h=None if depth is None else float(height/depth), kh=None,
@@ -135,38 +166,81 @@ def measure_segment(points, config, segment_id=0):
             crest_sampling_halfwidth_m=sampling_halfwidth,
             smoothing_height_change_m=float(height-(raw[i]-(raw[l]+raw[r])/2)),
             sample_count=r-l+1, flags=['conditional_measurement', 'extrema_limited_by_sampling']))
-    ordered = sorted(waves, key=lambda w: direction*w['crest_y_m'])
-    for a,b in zip(ordered,ordered[1:]):
-        low,high=sorted((a['crest_y_m'],b['crest_y_m']))
-        if any(low < y[i] < high for i in candidates):
-            a['flags'].append('unresolved_intervening_crest')
-            continue
-        wavelength = abs(b['crest_y_m']-a['crest_y_m'])
-        a.update(wavelength_m=wavelength, steepness=float(np.pi*a['height_m']/wavelength))
-        if a['crest_sigma_y_m'] is not None and b['crest_sigma_y_m'] is not None:
-            a['wavelength_sigma_m']=float(np.hypot(a['crest_sigma_y_m'],b['crest_sigma_y_m']))
-            if a['height_sigma_m'] is not None:
-                a['steepness_sigma']=float(a['steepness']*np.hypot(a['height_sigma_m']/a['height_m'],a['wavelength_sigma_m']/wavelength))
-        if a['depth_m'] is not None:
-            a.update(linear_reference(wavelength,a['depth_m']))
+    add_wavelengths(waves, y[candidates], direction)
     for wave in waves:
-        if wave['wavelength_m'] is None:
-            wave['flags'].append('no_next_supported_crest')
         if wave['asymmetry'] is None:
             wave['flags'].append('missing_reference_level_crossings')
     return waves, slope_rows
+
+
+def measure_landmarks(points, config):
+    """Estimate crossings from adjacent labeled back-trough/peak/front-trough triples.
+
+    Uses the measured mean water elevation and straight crest-to-trough chords.
+    Sparse face spans may exceed the dense-profile gap limit. No profile samples,
+    maximum slopes, or asymmetry uncertainty are inferred across those spans.
+    """
+    direction = config['propagation_direction']
+    reference = (config['mean_water_z_mm']-config['still_water_z_mm'])/1000
+    labeled = sorted((p for p in points if p.get('wave_feature')),
+                     key=lambda p: direction*p['y_m'])
+    waves = []
+    for rear, crest, front in zip(labeled, labeled[1:], labeled[2:]):
+        if (rear['wave_feature'], crest['wave_feature'], front['wave_feature']) != (
+                'back_trough', 'peak', 'front_trough'):
+            continue
+        a = crest['eta_m']-reference
+        d_rear = reference-rear['eta_m']
+        d_front = reference-front['eta_m']
+        length_rear = direction*(crest['y_m']-rear['y_m'])
+        length_front = direction*(front['y_m']-crest['y_m'])
+        if min(a, d_rear, d_front, length_rear, length_front) <= 0:
+            continue
+        mean_depth = (d_rear+d_front)/2
+        height = a+mean_depth
+        if height*1000 < config['min_wave_height_mm']:
+            continue
+        width_rear = length_rear*a/(a+d_rear)
+        width_front = length_front*a/(a+d_front)
+        depth = depth_at(crest['y_m'], config)
+        left_y, right_y = sorted((rear['y_m'], front['y_m']))
+        waves.append(dict(
+            feature_id=f"landmark_{crest['point_id']}", segment=crest['segment'],
+            crest_point_id=crest['point_id'], front_trough_point_id=front['point_id'],
+            back_trough_point_id=rear['point_id'], crest_y_m=crest['y_m'], crest_eta_m=crest['eta_m'],
+            trough_left_y_m=left_y, trough_right_y_m=right_y,
+            crest_amplitude_m=a, trough_depth_m=mean_depth, shape_reference_m=reference,
+            shape_reference_kind='measured_mean_water', mean_water_z_mm=config['mean_water_z_mm'],
+            height_m=height, height_sigma_m=None, wavelength_m=None, wavelength_sigma_m=None,
+            steepness=None, steepness_sigma=None, skewness=a/mean_depth-1, skewness_sigma=None,
+            asymmetry=None, asymmetry_estimated=width_front/width_rear-1,
+            asymmetry_method='crest_trough_linear', asymmetry_sigma=None,
+            estimated_front_width_m=width_front, estimated_rear_width_m=width_rear,
+            max_front_slope=None, max_rear_slope=None, crest_sigma_y_m=None,
+            depth_m=depth, H_over_h=None if depth is None else height/depth,
+            kh=None, cp_linear_m_s=None, cg_linear_m_s=None, sample_count=3,
+            flags=['conditional_measurement', 'faces_approximated_by_chords']))
+    candidate_y = [p['y_m'] for p in labeled if p['wave_feature']=='peak']
+    add_wavelengths(waves, candidate_y, direction)
+    return waves
 
 
 def measure_profiles(profiles, config):
     """Measure each gap-separated segment independently with original provenance."""
     features, slopes, quality = [], [], []
     for profile in profiles:
+        common = dict(pair_index=profile['pair_index'], time_s=profile['time_s'],
+                      coverage_fraction=profile['coverage_fraction'])
+        if config.get('wave_measurement') == 'landmarks':
+            waves = measure_landmarks(profile['points'], config)
+            features.extend(dict(w, **common) for w in waves)
+            quality.append(dict(pair_index=profile['pair_index'], supported_waves=len(waves),
+                                status='estimated_from_landmarks' if waves else 'no_supported_landmark_trio'))
+            continue
         count = 0
         for segment in sorted({p['segment'] for p in profile['points']}):
             points = [p for p in profile['points'] if p['segment']==segment]
             waves, derivatives = measure_segment(points, config, segment)
-            common = dict(pair_index=profile['pair_index'], time_s=profile['time_s'],
-                          coverage_fraction=profile['coverage_fraction'])
             features.extend(dict(w, **common) for w in waves)
             slopes.extend(dict(s, **common) for s in derivatives)
             count += len(waves)

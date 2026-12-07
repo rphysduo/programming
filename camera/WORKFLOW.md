@@ -377,6 +377,11 @@ Open port 5005. This reads the videos directly: PNG export is unnecessary.
 3. Each candidate starts **Uncertain**. Select **Verified physical match** only
    when supported. Uncertain points can display preview board XYZ but do not
    enter the accepted physical profile. Keep unmatched points when ambiguous.
+   In **Selected observation**, set **Wave feature** to **Peak**, **Front trough**
+   or **Back trough**. The front trough is the adjacent trough ahead of the peak
+   in the direction of travel. The back trough is the adjacent trough behind it.
+   Use **Unclassified** for other points. The revision and
+   `surface_observations.csv` record the classification as `wave_feature`.
 4. In **Image trace**, click ordered vertices along one visible boundary and
    finish the trace. Trace each camera separately. Traces alone do not establish
    stereo identity or automatically become a wave profile.
@@ -398,6 +403,41 @@ Reviewer verification, geometry acceptance and physical accuracy are distinct.
 Use this annotator for all new wave-video labels. To open older
 `correspondences.json` labels on already saved image pairs, follow
 [the saved-pair labeler instructions](#3-check-static-3-d-measurements).
+
+### Estimate asymmetry from three landmarks
+
+For each wave, mark and verify the **Back trough**, **Peak**, and **Front
+trough** in the same frame pair. Choose adjacent troughs in the direction of
+propagation. The midline is the measured average water-surface
+elevation for the trial in tank Z, in millimeters.
+
+New configs created with **init-config** start with
+`"wave_measurement": "landmarks"` and `"mean_water_z_mm": 67.5` for the lab's
+6.75 cm mean water elevation. In an existing physical config, set those
+fields explicitly. Update the value for a trial with a different mean level. Keep
+`still_water_z_mm` as the datum for exported η. Use the same value for both
+when a measured calm level represents the mean level for your trial.
+
+Restart the annotator with that configuration to see the estimate after
+**Save revision** or when reopening a saved pair:
+
+```bash
+python -m camera analyze annotate --session "$SESSION" --output-dir "$ANN" \
+  --config "$RUN/physical_config.json" --host 0.0.0.0 --port 5005
+```
+
+The program estimates both midline crossings along straight lines from the
+peak to each adjacent trough. With a peak height (A), trough depth (D),
+and peak-to-trough distance (L), the estimated width is `L * A / (A + D)`.
+The estimate is `front_width / rear_width - 1`. The peak must be above the
+mean level and both troughs below it. The three points supply landmark
+positions. Curvature and maximum face slopes remain unresolved.
+
+Use the same config with **extract**, then run **measure**. Re-extract old
+annotations to a fresh profile folder to carry over the landmark labels.
+`wave_features.csv` stores the result in `asymmetry_estimated` with method
+`crest_trough_linear`. The existing `asymmetry` column continues to hold
+crossing-based results from sampled profiles.
 
 ## 7. Export geometry and measured profiles (phase 2)
 
@@ -428,11 +468,12 @@ Fill it from lab evidence. It is intentionally incomplete:
 | `board_to_tank_mm` | Measured 4×4 transform: tank = R board + t, mm; proper rotation, determinant +1 |
 | `frame_verified`, `frame_evidence` | Evidence that tank +Z is up, Y longitudinal and X transverse |
 | `still_water_z_mm`, `still_water_sigma_mm` | Measured still-water datum and known uncertainty |
+| `wave_measurement`, `mean_water_z_mm` | New configs start with `landmarks` and 67.5 mm. Existing configs without a measurement mode use `profile`. Use your trial's measured mean elevation in landmark mode. |
 | `slice_x_mm`, `slice_halfwidth_mm`, `y_range_mm` | Intended longitudinal slice/observed interval |
 | `max_gap_mm`, `max_host_gap_ms`, `max_track_gap_s` | Documented support policies; host gap is not exposure uncertainty |
 | `propagation_direction` | +1 or −1 along tank Y |
 | `min_wave_height_mm`, `min_samples_per_wave`, `smoothing_window` | Resolution-based choices; defaults 9 samples and no smoothing are not proof of adequacy |
-| `shape_reference` | `local_wave_mean` or explicitly chosen `still_water` |
+| `shape_reference` | In profile mode, `local_wave_mean` or explicitly chosen `still_water` |
 | `bottom_profile_yz_mm` / depth fields | Measured local bottom; constant depth is not extended over an unmeasured ramp |
 | uncertainty fields and `uncertainty_evidence` | Measured assumptions; unknown exposure/metric uncertainty stays null |
 | paddle/depth/frequency fields | Actual settings, amplitude units and commanded versus measured kind |
@@ -464,9 +505,9 @@ MEASURED="$RUN/profiles01/measurements"
 ```
 
 Read `wave_features.csv`, `slopes.csv`, `measurements.json`, `wave_tracks.csv`
-and `plots/` in `$MEASURED`. A complete supported crest/trough interval permits
-height/shape; wavelength additionally needs a next supported crest. No λ means
-no ε. Missing crossings mean As is unavailable.
+and `plots/` in `$MEASURED`. A supported crest/trough interval permits
+height and shape measurements. Wavelength and steepness require a next
+supported crest. Profile-mode asymmetry requires sampled crossings.
 
 - `eta_m = (tank_Z_mm - still_water_Z_mm)/1000`; Y and time are meters/seconds.
 - H uses crest elevation minus mean adjacent-trough elevation. Wavelength is
@@ -475,6 +516,12 @@ no ε. Missing crossings mean As is unavailable.
   As under the declared propagation direction. These are not statistical moments.
 - Shape defaults to a local trough-to-trough mean; unequal troughs use their
   mean depth. These implementation conventions must accompany comparisons.
+- For a fixed midline, measure the calm water height before the trial in tank
+  coordinates, enter it as `still_water_z_mm`, and set `shape_reference` to
+  `still_water`. The measurement step uses the sampled profile to locate extrema
+  and interpolate the reference-level crossings. Annotate enough stereo points
+  along both slopes to bracket those crossings. The three landmark labels alone
+  leave the crossing positions unresolved.
 - Slopes are sampled derivatives; smoothing and uncertainty are conditional.
 - Linear finite-depth cp/cg are theoretical reference columns, not measured
   speeds. Sk/As uncertainty remains unavailable. A single-valued surface cannot

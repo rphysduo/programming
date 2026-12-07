@@ -5,15 +5,19 @@ import cv2
 from flask import Flask, Response, jsonify, render_template, request
 
 from camera.common.correspondence_guide import predict_correspondence
-from .annotations import AnnotationStore, RevisionConflict, validate_document
+from .annotations import AnnotationStore, RevisionConflict, WAVE_FEATURES, validate_document
+from .config import load_config
+from .profiles import build_profiles
 from .reports import json_text
 from .session_io import WaveSession
 from .stereo import reconstruct_document
+from .wave_features import measure_landmarks
 
 
-def create_app(session_path, output_dir):
+def create_app(session_path, output_dir, config_path=None):
     """Create an offline annotation app bound to one immutable trial snapshot."""
     session = WaveSession(session_path)
+    config = None if config_path is None else load_config(config_path, session.cal.hashes)
     store = AnnotationStore(session, output_dir)
     app = Flask(__name__)
     app.config['MAX_CONTENT_LENGTH'] = 8 * 1024 * 1024
@@ -31,7 +35,7 @@ def create_app(session_path, output_dir):
 
     @app.get('/')
     def index():
-        return render_template('annotate.html')
+        return render_template('annotate.html', wave_features=WAVE_FEATURES)
 
     @app.get('/api/session')
     def metadata():
@@ -48,7 +52,13 @@ def create_app(session_path, output_dir):
             if not isinstance(data, dict):
                 raise ValueError('Expected a JSON annotation document')
             document = store.save(index, data, data.get('revision'))
-        return response(dict(document=document, geometry=reconstruct_document(document, session, include_previews=True)))
+        geometry = reconstruct_document(document, session, include_previews=True)
+        result = dict(document=document, geometry=geometry)
+        if config is not None and config['wave_measurement'] == 'landmarks':
+            profiles, _ = build_profiles([dict(annotations=document, reconstructed=geometry)], config)
+            result['landmark_preview'] = dict(mean_water_z_mm=config['mean_water_z_mm'],
+                waves=measure_landmarks(profiles[0]['points'], config))
+        return response(result)
 
     @lru_cache(maxsize=8)
     def encoded_frame(camera, frame_index):

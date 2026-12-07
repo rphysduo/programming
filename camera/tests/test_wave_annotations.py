@@ -1,6 +1,7 @@
 """Exercise revision history, input validation and independent annotations."""
 from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
+import csv
 import json
 
 import pytest
@@ -57,6 +58,34 @@ def test_concurrent_saves_have_one_winner(wave_session,tmp_path):
     with ThreadPoolExecutor(2) as pool:
         assert sorted(pool.map(save,stores),key=str)==[1,'conflict']
     assert stores[0].load(0)['revision']==1
+
+
+def test_wave_features_round_trip_and_export_with_legacy_points(wave_session, tmp_path):
+    folder = tmp_path / 'outputs' / 'annotations'
+    client = create_app(wave_session, folder).test_client()
+    page = client.get('/').data
+    data = document()
+    expected = ['peak', 'front_trough', 'back_trough']
+    for order, feature in enumerate(expected, start=1):
+        assert f'<option value="{feature}">'.encode() in page
+        data['points'].append(dict(point(), id=f'p{order}', order=order, wave_feature=feature))
+    saved = client.post('/api/pairs/0', json=data)
+    assert saved.status_code == 200
+    reopened = client.get('/api/pairs/0').get_json()
+    assert reopened['document']['points'] == data['points']
+    assert [p['wave_feature'] for p in reopened['geometry']] == [None, *expected]
+
+    session = WaveSession(wave_session)
+    output = tmp_path / 'outputs' / 'geometry'
+    extract_annotations(session, AnnotationStore(session, folder), output)
+    with (output / 'surface_observations.csv').open(newline='') as observations:
+        assert [row['wave_feature'] for row in csv.DictReader(observations)] == ['', *expected]
+
+    reopened['document']['points'][1]['wave_feature'] = 'midline'
+    invalid = client.post('/api/pairs/0', json=reopened['document'])
+    assert invalid.status_code == 400
+    assert 'wave_feature' in invalid.get_json()['error']
+    assert client.get('/api/pairs/0').get_json()['document']['revision'] == 1
 
 
 def test_unmatched_and_traces_never_generate_geometry(wave_session):

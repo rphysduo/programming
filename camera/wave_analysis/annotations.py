@@ -11,6 +11,13 @@ import tempfile
 from .reports import code_version, json_text, output_path
 
 
+WAVE_FEATURES = {
+    'peak': 'Peak',
+    'front_trough': 'Front trough',
+    'back_trough': 'Back trough',
+}
+
+
 class RevisionConflict(ValueError):
     """Another reviewer saved a newer version of this pair."""
 
@@ -69,6 +76,9 @@ def validate_document(data, session):
                 if not isinstance(item.get(key, ''), str) or len(item.get(key, '')) > 4000:
                     raise ValueError(f'Invalid {key}')
             if group == 'points':
+                feature = item.get('wave_feature')
+                if feature is not None and (not isinstance(feature, str) or feature not in WAVE_FEATURES):
+                    raise ValueError(f"Invalid wave_feature. Choose {', '.join(WAVE_FEATURES)}.")
                 if item.get('status') not in ('verified', 'uncertain', 'unmatched'):
                     raise ValueError('Choose verified, uncertain, or unmatched')
                 if type(item.get('order')) is not int or item['order'] < 0:
