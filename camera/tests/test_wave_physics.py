@@ -7,7 +7,7 @@ import pytest
 
 from camera.wave_analysis.config import template, validate_config
 from camera.wave_analysis.profiles import build_profiles
-from camera.wave_analysis.wave_features import measure_segment, linear_reference
+from camera.wave_analysis.wave_features import measure_landmarks, measure_profiles, measure_segment, linear_reference
 from camera.wave_analysis.tracking import fit_track, reviewed_tracks
 from camera.wave_analysis.annotations import AnnotationStore, empty_document
 from camera.wave_analysis.session_io import WaveSession
@@ -94,6 +94,72 @@ def test_shape_mean_does_not_change_still_water_elevation():
     c['shape_reference']='still_water'
     waves,_=measure_segment(sampled(y,.003+.01*np.cos(2*np.pi*y/.5)),c)
     assert waves[0]['skewness']==pytest.approx(.013/.007-1)
+
+
+def test_asymmetry_uses_measured_mean_water_and_unequal_trough_depths():
+    config = dict(configuration(), wave_measurement='landmarks', mean_water_z_mm=5)
+    points = sampled([0, .06, .10], [0, .015, -.005])
+    for i, (point, role) in enumerate(zip(points, ('back_trough','peak','front_trough'))):
+        point.update(wave_feature=role, segment=i)
+    profile = dict(pair_index=0, time_s=0, coverage_fraction=0, points=points)
+    waves, slopes, _ = measure_profiles([profile], config)
+    wave, = waves
+    assert wave['shape_reference_m'] == pytest.approx(.005)
+    assert wave['height_m'] == pytest.approx(.0175)
+    assert wave['estimated_front_width_m'] == pytest.approx(.02)
+    assert wave['estimated_rear_width_m'] == pytest.approx(.04)
+    assert wave['asymmetry_estimated'] == pytest.approx(-.5)
+    assert wave['asymmetry_method'] == 'crest_trough_linear'
+    assert wave['asymmetry'] is None
+    assert wave['max_front_slope'] is None and wave['max_rear_slope'] is None
+    assert slopes == []
+
+    mirrored = [dict(p, y_m=-p['y_m']) for p in points]
+    reverse, = measure_landmarks(mirrored, dict(config, propagation_direction=-1))
+    assert reverse['asymmetry_estimated'] == pytest.approx(-.5)
+    assert measure_landmarks(points, dict(config, propagation_direction=-1)) == []
+    assert measure_landmarks(points, dict(config, mean_water_z_mm=-1)) == []
+    assert measure_landmarks(points[:-1], config) == []
+    with pytest.raises(ValueError, match='mean_water_z_mm'):
+        validate_config(dict(config, mean_water_z_mm=None))
+
+
+def test_browser_landmark_preview_agrees_with_exported_measurement(wave_session, tmp_path):
+    from camera.wave_analysis.annotation_web import create_app
+
+    session = WaveSession(wave_session)
+    config = dict(configuration(session.cal.hashes), wave_measurement='landmarks', mean_water_z_mm=5)
+    config_path = tmp_path / 'physical.json'
+    config_path.write_text(json.dumps(config))
+    outputs = tmp_path / 'outputs'
+    annotation_path = outputs / 'annotations'
+    client = create_app(wave_session, annotation_path, config_path).test_client()
+    assert b'Landmark asymmetry estimate' in client.get('/').data
+    doc = client.get('/api/pairs/0').get_json()['document']
+    for i, (role, y, z) in enumerate((
+        ('back_trough', 0, 0), ('peak', 60, 15), ('front_trough', 100, -5),
+    )):
+        depth = 500+z
+        v = 24+90*y/depth
+        doc['points'].append(dict(id=f'p{i}', order=i, origin='human', confidence=1.0,
+            status='verified', wave_feature=role, cam0=[32, v], cam1=[32-900/depth, v]))
+    response = client.post('/api/pairs/0', json=doc)
+    assert response.status_code == 200, response.get_json()
+    preview = response.get_json()['landmark_preview']
+    assert preview['mean_water_z_mm'] == 5
+    wave, = preview['waves']
+    assert wave['asymmetry_estimated'] == pytest.approx(-.5)
+    assert client.get('/api/pairs/0').get_json()['landmark_preview'] == preview
+
+    store = AnnotationStore(session, annotation_path)
+    analysis = outputs / 'analysis'
+    extract_annotations(session, store, analysis, config)
+    measure_analysis(analysis)
+    result = json.loads((analysis/'measurements'/'measurements.json').read_text())
+    feature, = result['features']
+    assert feature['asymmetry_estimated'] == wave['asymmetry_estimated']
+    assert result['slopes'] == []
+    assert (analysis/'measurements'/'plots'/'asymmetry_estimated.svg').is_file()
 
 
 def test_wavelength_does_not_skip_an_unresolved_intervening_crest():
@@ -264,6 +330,9 @@ def test_cli_config_template_is_incomplete_and_non_destructive(wave_session,tmp_
     config=json.loads(destination.read_text())
     assert config['calibration_hashes']==WaveSession(wave_session).cal.hashes
     assert config['board_to_tank_mm'] is None
+    assert config['wave_measurement'] == 'landmarks'
+    assert config['mean_water_z_mm'] == 67.5
+    assert config['still_water_z_mm'] is None
     with pytest.raises(ValueError,match='physical-up'):
         validate_config(config)
     before=destination.read_bytes()

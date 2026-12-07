@@ -65,7 +65,8 @@ def build_profiles(documents, config, cal=None):
             sys = config['systematic_position_sigma_mm']
             ref = config['still_water_sigma_mm']
             total = cov + np.eye(3)*sys**2 if cov is not None and sys is not None else None
-            rows.append(dict(point_id=point['id'], x_m=tank[0]/1000, y_m=tank[1]/1000,
+            rows.append(dict(point_id=point['id'], wave_feature=point.get('wave_feature'),
+                x_m=tank[0]/1000, y_m=tank[1]/1000,
                 z_m=tank[2]/1000, eta_m=(tank[2]-config['still_water_z_mm'])/1000,
                 pixel_noise_sigma_z_m=None if cov is None else np.sqrt(cov[2,2])/1000,
                 sigma_y_m=None if total is None else np.sqrt(total[1,1])/1000,

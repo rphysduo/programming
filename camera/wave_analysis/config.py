@@ -17,6 +17,7 @@ def template():
                 exposure_time_sigma_s=None, uncertainty_evidence='',
                 min_wave_height_mm=None, min_samples_per_wave=9,
                 smoothing_window=1, shape_reference='local_wave_mean', max_track_gap_s=None,
+                wave_measurement='profile', mean_water_z_mm=None,
                 paddle_sweep_angle_deg=None, paddle_amplitude=None,
                 paddle_amplitude_units=None, paddle_amplitude_kind=None,
                 driving_frequency_hz=None, still_water_depth_mm=None,
@@ -87,6 +88,10 @@ def validate_config(data, calibration_hashes=None):
         raise ValueError('smoothing_window must be odd')
     if config['shape_reference'] not in ('local_wave_mean','still_water'):
         raise ValueError('shape_reference must be local_wave_mean or still_water')
+    if config['wave_measurement'] not in ('profile', 'landmarks'):
+        raise ValueError('wave_measurement must be profile or landmarks')
+    if config['wave_measurement'] == 'landmarks' or config['mean_water_z_mm'] is not None:
+        finite(config['mean_water_z_mm'], 'mean_water_z_mm')
     for key in ('still_water_depth_mm', 'driving_frequency_hz'):
         if config[key] is not None:
             finite(config[key], key, positive=True)

@@ -67,7 +67,8 @@ def measure_analysis(analysis_dir, output_dir=None, tracks_path=None):
     if output==source or output in source.parents:
         raise ValueError('Use a fresh measurement directory')
     output.mkdir(parents=True,exist_ok=False)
-    table(output/'wave_features.csv',features,['pair_index','feature_id','height_m','wavelength_m','steepness','skewness','asymmetry'])
+    table(output/'wave_features.csv',features,['pair_index','feature_id','height_m','wavelength_m','steepness',
+          'skewness','asymmetry','asymmetry_estimated','asymmetry_method'])
     table(output/'slopes.csv',slopes,['pair_index','point_id','y_m','slope'])
     table(output/'wave_tracks.csv',[{k:v for k,v in t.items() if k not in ('observations','rejected')} for t in tracks],
           ['track_id','kind','speed_m_s','conditional_speed_sigma_m_s','status'])
@@ -80,7 +81,7 @@ def measure_analysis(analysis_dir, output_dir=None, tracks_path=None):
                             if name in ('video/cam0.avi','video/cam1.avi','video/cam0_frames.csv','video/cam1_frames.csv')},
         input_hashes={name:digest(source/name) for name in ('profiles.json','physical_config.json','reconstruction.json','breaking_events.csv')},
         tracks_input=None if tracks_path is None else dict(path=str(Path(tracks_path).resolve()),sha256=digest(tracks_path)),
-        definitions='Babanin 2007 Fig 1; adjacent-trough mean for irregular H/Sk; next crest along propagation for wavelength',
+        definitions='Adjacent-trough mean for H/Sk; next supported crest for wavelength; landmark As from linear chords at measured mean water level',
         units='m, s, dimensionless slope/steepness/Sk/As', quality=quality,
         experimental_validation=config['experimental_validation'])
     provenance['measurements_sha256']=digest(output/'measurements.json')
@@ -90,8 +91,9 @@ def measure_analysis(analysis_dir, output_dir=None, tracks_path=None):
     (output/'track_links_template.json').write_text(json_text(template))
     plots=output/'plots'
     plots.mkdir()
+    asymmetry_plot = ('asymmetry_estimated', 'Estimated As (crest-to-trough chords)') if config['wave_measurement']=='landmarks' else ('asymmetry', 'Geometric As')
     for key,label in (('height_m','Wave height (m)'),('steepness','Steepness pi H / wavelength'),
-                      ('skewness','Geometric Sk'),('asymmetry','Geometric As')):
+                      ('skewness','Geometric Sk'),asymmetry_plot):
         series=[[(w['crest_y_m'],w[key]) for w in features if w['pair_index']==p['pair_index'] and w['segment']==segment and w[key] is not None]
                 for p in profiles for segment in sorted({r['segment'] for r in p['points']})]
         plot_series(plots/f'{key}.svg',series,f'{config["trial_id"]}: {label} (conditional)','Tank Y (m)',label)

@@ -18,6 +18,7 @@ def main(argv=None):
     annotate = commands.add_parser('annotate', help='Review points, traces, masks and breaking events')
     annotate.add_argument('--session', type=Path, required=True)
     annotate.add_argument('--output-dir', type=Path, required=True)
+    annotate.add_argument('--config', type=Path, help='Measured physical settings for the landmark preview')
     annotate.add_argument('--host', default='127.0.0.1')
     annotate.add_argument('--port', type=int, default=5005)
     extract = commands.add_parser('extract', help='Export diagnostic geometry from saved manual annotations')
@@ -52,10 +53,12 @@ def main(argv=None):
             destination = output_path(session.path, args.output)
             destination.parent.mkdir(parents=True, exist_ok=True)
             data = template()
-            data.update(trial_id=session.path.name, calibration_hashes=session.cal.hashes)
+            data.update(trial_id=session.path.name, calibration_hashes=session.cal.hashes,
+                        wave_measurement='landmarks', mean_water_z_mm=67.5)
             with destination.open('x') as stream:
                 stream.write(json_text(data))
-            print(f'Fill measured settings in {destination}; this incomplete template cannot produce physical profiles yet.')
+            print(f'Wrote {destination} with a 67.5 mm mean water elevation for the landmark method.')
+            print('Fill the remaining measured tank settings before using the configuration.')
             return 0
         if args.command == 'measure':
             from camera.wave_analysis.pipeline import measure_analysis
@@ -69,7 +72,7 @@ def main(argv=None):
             return 0
         if args.command == 'annotate':
             from camera.wave_analysis.annotation_web import create_app
-            app = create_app(args.session, args.output_dir)
+            app = create_app(args.session, args.output_dir, args.config)
             print(f'Open http://{args.host}:{args.port} in your browser')
             app.run(host=args.host, port=args.port, threaded=True, debug=False)
             return 0

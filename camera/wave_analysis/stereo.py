@@ -27,6 +27,7 @@ def reconstruct_document(document, session, *, include_previews=False):
                     np.asarray(mask['vertices_px'], np.float32), tuple(observation), False) >= 0:
                 masked.append(mask['id'])
         item = dict(id=point['id'], label=point.get('label', ''), order=point['order'],
+                    wave_feature=point.get('wave_feature'),
                     status=point['status'], confidence=point['confidence'],
                     cam0=point.get('cam0'), cam1=point.get('cam1'), mask_ids=masked,
                     geometry=None, usable_for_profile=False, physical_height_mm=None,
@@ -63,6 +64,7 @@ def extract_annotations(session, store, output_dir, config=None):
             xyz = geometry.get('X_board_mm', [None]*3)
             rows.append(dict(pair_index=index, annotation_revision=document['revision'],
                              point_id=point['id'], label=point['label'], order=point['order'],
+                             wave_feature=point['wave_feature'],
                              status=point['status'], confidence=point['confidence'],
                              cam0_frame=info['frame_indices'][0], cam1_frame=info['frame_indices'][1],
                              cam0_elapsed_ns=info['cameras']['cam0']['elapsed_ns'],
@@ -95,7 +97,7 @@ def extract_annotations(session, store, output_dir, config=None):
                'cam0_frame','cam1_frame','cam0_elapsed_ns','cam1_elapsed_ns','host_gap_ms',
                'cam0_u','cam0_v','cam1_u','cam1_v','board_x_mm','board_y_mm','board_z_mm',
                'geometry_valid','flags','masked_by','reproj_cam0_px','reproj_cam1_px','epipolar_px',
-               'physical_height_mm','eta_mm','positional_uncertainty_mm']
+               'physical_height_mm','eta_mm','positional_uncertainty_mm','wave_feature']
     # Strict JSON normalization removes nonfinite diagnostics before CSV export.
     import json
     rows = json.loads(json_text(rows))
