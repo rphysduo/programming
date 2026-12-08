@@ -387,14 +387,24 @@ Open port 5005. This reads the videos directly: PNG export is unnecessary.
    stereo identity or automatically become a wave profile.
 5. Draw reflection, glare and occlusion masks. Use Select/edit to correct items;
    moving a verified point returns it to uncertain. Record along-profile order.
-6. Review breaking with neighboring frames: yes/no/unknown, criterion, camera,
-   confidence, notes and wave ID. **No** requires a complete visible outcome;
-   leaving view is unknown. **Delete breaking point** clears the marker for
-   the current pair while keeping the event details. Change **Observed** to
-   **Unknown** if you also need to withdraw the outcome. Raw onset pixels are
-   not metric tank locations.
+6. At the first visible spill or crest overturning, select **Mark breaking
+   frame** in the camera that shows it. The label uses that camera's original
+   frame and recorded elapsed time. Add confidence, notes or a wave ID as
+   needed. **No** requires a complete visible outcome. Use **Unknown** if the
+   outcome leaves view or to withdraw an onset. For location studies, the
+   optional **Breaking location** tool records a raw image pixel. **Delete
+   breaking point** removes that pixel and keeps the onset time.
 7. **Save revision**, navigate away and return to confirm persistence. Earlier
    revisions remain on disk; a stale concurrent save is rejected.
+
+The toolbar starts at **Wave 1**. All points on a pair share its wave number.
+Save **Yes, first visible onset here** once per wave. The onset pair and its
+points belong to that wave. The following pair starts the next wave. Numbers
+follow the latest saved onset labels in recording order. Correct or withdraw an
+onset to update the numbers on later pairs, including previously labeled pairs.
+Use the `wave_number` column in `surface_observations.csv` and
+`breaking_events.csv` to group the extracted rows. The optional manual Wave ID
+still links reviewed breaking labels to tracks.
 
 Use the actual physical feature, including when it disagrees with a guide.
 Glare/reflections or different wall contours can be incompatible correspondences.

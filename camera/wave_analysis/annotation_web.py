@@ -45,6 +45,7 @@ def create_app(session_path, output_dir, config_path=None):
 
     @app.route('/api/pairs/<int:index>', methods=['GET', 'POST'])
     def pair(index):
+        wave_number = store.wave_number(index)
         if request.method == 'GET':
             document = store.load(index)
         else:
@@ -53,7 +54,7 @@ def create_app(session_path, output_dir, config_path=None):
                 raise ValueError('Expected a JSON annotation document')
             document = store.save(index, data, data.get('revision'))
         geometry = reconstruct_document(document, session, include_previews=True)
-        result = dict(document=document, geometry=geometry)
+        result = dict(document=document, geometry=geometry, wave_number=wave_number)
         if config is not None and config['wave_measurement'] == 'landmarks':
             profiles, _ = build_profiles([dict(annotations=document, reconstructed=geometry)], config)
             result['landmark_preview'] = dict(mean_water_z_mm=config['mean_water_z_mm'],

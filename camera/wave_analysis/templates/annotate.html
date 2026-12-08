@@ -13,8 +13,10 @@
 <p id="source"></p>
 <div class="toolbar">
 <button id="previous">Previous</button><select id="pair" aria-label="Frame pair"></select><button id="next">Next</button>
+<strong id="wave-number" aria-live="polite"></strong>
 <button id="save" class="primary">Save revision</button><button id="reopen">Reopen saved</button><span id="save-state"></span>
 </div>
+<p id="wave-boundary" class="hint" hidden></p>
 <p id="timing"></p>
 <details><summary>Calibration and coordinate status</summary><pre id="calibration"></pre></details>
 </header>
@@ -22,7 +24,7 @@
 <label>Tool <select id="mode">
 <option value="select">Select / edit</option><option value="point" selected>Stereo point</option><option value="trace">Image trace</option>
 <option value="reflection">Reflection mask</option><option value="occlusion">Occlusion mask</option><option value="glare">Glare mask</option>
-<option value="onset">Breaking location</option></select></label>
+<option value="onset">Breaking location (optional)</option></select></label>
 <button id="finish">Finish trace / mask</button><button id="unmatched">Keep unmatched point</button>
 <button id="cancel">Cancel pending</button><button id="fit">Fit views</button>
 <label><input id="guide" type="checkbox" checked> Epipolar guide</label>
@@ -32,8 +34,15 @@
 <p class="hint">Draw one rough Image trace in each view, mask reflections, then Suggest. Select a suggestion to accept it, drag to correct it, or Delete selected to reject it. Save revision after review.</p>
 <p class="hint">Click the same physical feature in both cameras. Wheel to zoom, Shift-drag or right-drag to pan. Trace each view independently. In Select / edit, drag a point or vertex to correct it.</p>
 <div id="views">
-<figure><figcaption id="caption0">cam0</figcaption><div class="camera-panel"><canvas id="view0" class="camera-view" aria-label="Camera 0 annotation view"></canvas><canvas id="lens0" class="view-lens" aria-hidden="true" hidden></canvas></div></figure>
-<figure><figcaption id="caption1">cam1</figcaption><div class="camera-panel"><canvas id="view1" class="camera-view" aria-label="Camera 1 annotation view"></canvas><canvas id="lens1" class="view-lens" aria-hidden="true" hidden></canvas></div></figure>
+{% for camera in range(2) %}
+<figure>
+<figcaption class="toolbar">
+<span id="caption{{ camera }}">cam{{ camera }}</span>
+<button id="mark-breaking{{ camera }}" type="button" aria-label="Mark cam{{ camera }} breaking frame">Mark breaking frame</button>
+</figcaption>
+<div class="camera-panel"><canvas id="view{{ camera }}" class="camera-view" aria-label="Camera {{ camera }} annotation view"></canvas><canvas id="lens{{ camera }}" class="view-lens" aria-hidden="true" hidden></canvas></div>
+</figure>
+{% endfor %}
 </div>
 <p id="message" role="status"></p>
 <div class="panels">
@@ -66,7 +75,8 @@
 </section>
 <section>
 <h2>Breaking event</h2>
-<p>Label the pair containing the first visible onset. Use Unknown if the outcome leaves view. Check adjacent frames for crest overturning or spilling foam attached to the wave.</p>
+<p>Compare adjacent frames for the first visible spill or crest overturning. Use <strong>Mark breaking frame</strong> in the camera that shows it, then save the revision. Use Unknown if the outcome leaves view.</p>
+<p class="hint">Saving a breaking onset ends the current wave on this pair. Points on the following pair belong to the next wave.</p>
 <label>Observed <select id="breaking"><option value="unknown">Unknown</option><option value="yes">Yes, first visible onset here</option><option value="no">No, complete outcome observed</option></select></label>
 <label>Wave ID, or trial <input id="wave-id" placeholder="trial or a researcher-assigned wave ID"></label>
 <label>Onset camera <select id="onset-camera"><option value="">Select for a yes outcome</option><option value="cam0">cam0</option><option value="cam1">cam1</option></select></label>

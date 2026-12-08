@@ -8,6 +8,7 @@ import pytest
 
 from camera.wave_analysis.annotations import AnnotationStore, RevisionConflict, empty_document, validate_document
 from camera.wave_analysis.annotation_web import create_app
+from camera.wave_analysis.dataset import reviewed_outcome
 from camera.wave_analysis.session_io import WaveSession
 from camera.wave_analysis.stereo import reconstruct_document, extract_annotations
 from camera.static_validation.validate_stereo_3d import sha256_file
@@ -121,6 +122,30 @@ def test_breaking_requires_outcome_visibility_and_stores_original_time(wave_sess
     assert saved['breaking']['onset_observation']['frame_index']==0
 
 
+def test_frame_only_onset_exports_the_selected_camera_time(wave_session, tmp_path):
+    folder = tmp_path / 'outputs' / 'annotations'
+    client = create_app(wave_session, folder).test_client()
+    page = client.get('/').data
+    assert b'id="mark-breaking0"' in page and b'id="mark-breaking1"' in page
+    data = empty_document()
+    data['breaking'].update(observed='yes', wave_id='W01', onset_camera='cam1')
+
+    saved = client.post('/api/pairs/0', json=data)
+    assert saved.status_code == 200
+    event = client.get('/api/pairs/0').get_json()['document']['breaking']
+    assert event['onset_pixel'] is None
+    assert event['onset_observation']['elapsed_ns'] == 4_000_000
+    assert client.get('/api/pairs/1').get_json()['wave_number'] == 2
+
+    session = WaveSession(wave_session)
+    output = tmp_path / 'outputs' / 'geometry'
+    extract_annotations(session, AnnotationStore(session, folder), output)
+    with (output / 'breaking_events.csv').open(newline='') as stream:
+        events = list(csv.DictReader(stream))
+    assert events[0]['position_raw_px'] == ''
+    assert reviewed_outcome(events, 'W01')['onset_time_s'] == pytest.approx(0.004)
+
+
 def test_delete_breaking_location_saves_new_revision_with_event_intact(wave_session, tmp_path):
     folder = tmp_path / 'outputs' / 'annotations'
     client = create_app(wave_session, folder).test_client()
@@ -142,6 +167,49 @@ def test_delete_breaking_location_saves_new_revision_with_event_intact(wave_sess
     assert reopened['points'] == original['points']
     prior = json.loads((folder / 'pair_00000/revision_000001.json').read_text())
     assert prior['breaking']['onset_pixel'] == [20, 30]
+
+
+def test_numbered_waves_follow_saved_onsets_and_group_existing_points(wave_session, tmp_path):
+    folder = tmp_path / 'outputs' / 'annotations'
+    client = create_app(wave_session, folder).test_client()
+    session = WaveSession(wave_session)
+
+    def post(index, data):
+        response = client.post(f'/api/pairs/{index}', json=data)
+        assert response.status_code == 200
+        return response.get_json()
+
+    def wave_numbers():
+        return [client.get(f'/api/pairs/{i}').get_json()['wave_number'] for i in range(4)]
+
+    assert wave_numbers() == [1, 1, 1, 1]
+    # Points saved before marking an earlier onset should be grouped on reopen.
+    assert post(3, document())['wave_number'] == 1
+    onset = document()
+    onset['breaking'].update(observed='yes', onset_camera='cam1', onset_pixel=[20, 30])
+    first = post(0, onset)
+    assert first['wave_number'] == 1
+    assert wave_numbers() == [1, 2, 2, 2]
+    assert post(2, onset)['wave_number'] == 2
+    assert wave_numbers() == [1, 2, 2, 3]
+
+    output = tmp_path / 'outputs' / 'geometry'
+    extract_annotations(session, AnnotationStore(session, folder), output)
+    for filename in ('surface_observations.csv', 'breaking_events.csv'):
+        with (output / filename).open(newline='') as stream:
+            assert [(r['pair_index'], r['wave_number']) for r in csv.DictReader(stream)] == [
+                ('0', '1'), ('2', '2'), ('3', '3'),
+            ]
+    assert [entry['wave_number'] for entry in json.loads(
+        (output / 'reconstruction.json').read_text())] == [1, 2, 3]
+
+    first['document']['breaking']['onset_pixel'] = None
+    edited = post(0, first['document'])
+    assert wave_numbers() == [1, 2, 2, 3]
+    edited['document']['breaking'].update(observed='unknown', onset_camera=None)
+    post(0, edited['document'])
+    assert wave_numbers() == [1, 1, 1, 2]
+    assert client.get('/api/pairs/3').get_json()['document']['points'] == document()['points']
 
 
 def test_masked_points_still_keep_geometry_and_flags(wave_session):

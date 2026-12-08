@@ -147,7 +147,7 @@ test('deleting a breaking point clears the marker and keeps the event details', 
     draw = () => { redraws++; };
     documentData = {
       breaking: breakingEvent,
-      pair: {cameras: {cam1: {frame_index: 12}}},
+      pair: {cameras: {cam1: {frame_index: 12, elapsed_ns: 400000000}}},
     };
     renderBreaking();
   `, context);
@@ -161,9 +161,60 @@ test('deleting a breaking point clears the marker and keeps the event details', 
 
   assert.deepEqual(event, expectedEvent);
   assert.equal(button.disabled, true);
-  assert.match(element('onset-info').textContent, /Location unspecified/);
+  assert.equal(element('onset-info').textContent, 'Onset: cam1 frame 12 at 0.400 s.');
   assert.equal(element('save-state').textContent, 'Unsaved changes');
   assert.equal(vm.runInContext('redraws', context), 2);
+});
+
+test('either camera can mark first visible breaking by frame alone', () => {
+  const {context, element} = loadEditor();
+  vm.runInContext(`
+    draw = () => {};
+    documentData = {
+      breaking: {observed: 'unknown', onset_camera: null, onset_pixel: null},
+      pair: {cameras: {
+        cam0: {frame_index: 27, elapsed_ns: 3339000000},
+        cam1: {frame_index: 28, elapsed_ns: 3358000000},
+      }},
+    };
+  `, context);
+  const event = () => JSON.parse(vm.runInContext('JSON.stringify(documentData.breaking)', context));
+
+  element('mark-breaking0').onclick();
+  assert.deepEqual(event(), {observed: 'yes', onset_camera: 'cam0', onset_pixel: null});
+  assert.equal(element('onset-info').textContent, 'Onset: cam0 frame 27 at 3.339 s.');
+  assert.equal(element('save-state').textContent, 'Unsaved changes');
+  assert.equal(element('mode').value, 'point');
+
+  element('mode').value = 'onset';
+  vm.runInContext('addClick(0, [30, 40]);', context);
+  element('mark-breaking0').onclick();
+  assert.deepEqual(event().onset_pixel, [30, 40]);
+  element('mark-breaking1').onclick();
+  assert.deepEqual(event(), {observed: 'yes', onset_camera: 'cam1', onset_pixel: null});
+  assert.equal(element('onset-info').textContent, 'Onset: cam1 frame 28 at 3.358 s.');
+});
+
+test('the current wave stays on its onset pair and the banner names the next wave', () => {
+  const {context, element} = loadEditor();
+  vm.runInContext(`
+    documentData = {breaking: {observed: 'unknown'}};
+    renderWave(1);
+  `, context);
+  assert.equal(element('wave-number').textContent, 'Wave 1');
+  assert.equal(element('wave-boundary').hidden, true);
+  vm.runInContext(`
+    documentData.breaking.observed = 'yes';
+    renderWave(1);
+  `, context);
+  assert.equal(element('wave-number').textContent, 'Wave 1');
+  assert.equal(element('wave-boundary').textContent, 'Next pair starts Wave 2.');
+  vm.runInContext(`
+    documentData.breaking.observed = 'unknown';
+    renderWave(2);
+  `, context);
+  assert.equal(element('wave-number').textContent, 'Wave 2');
+  assert.equal(element('wave-boundary').hidden, true);
 });
 
 test('saved landmark preview shows the mean elevation and marks edited values as stale', () => {

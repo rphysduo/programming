@@ -276,9 +276,8 @@ function addClick(camera,point) {
       message('Candidate added. Set its wave feature in the editor and mark it Verified when supported.');
     }
   } else if(mode==='onset') {
-    documentData.breaking.onset_camera=`cam${camera}`;
-    documentData.breaking.onset_pixel=point;
-    documentData.breaking.observed='yes';renderBreaking();changed();
+    markBreakingFrame(camera, point);
+    return;
   } else if(['trace','reflection','occlusion','glare'].includes(mode)) {
     if(!draft) draft={camera,kind:mode,vertices:[]};
     if(draft.camera!==camera) {message('Finish this trace or mask before starting the other camera.');return;}
@@ -309,13 +308,37 @@ function renderObjects() {
   }
   draw();
 }
+function markBreakingFrame(camera, point = null) {
+  if (!documentData) return;
+  const event = documentData.breaking;
+  const source = `cam${camera}`;
+  if (point !== null || source !== event.onset_camera) event.onset_pixel = point;
+  event.onset_camera = source;
+  event.observed = 'yes';
+  renderBreaking();
+  changed();
+  draw();
+  message('Breaking frame marked. Save revision to keep it.');
+}
 function renderBreaking() {
   const event=documentData.breaking;
   $('breaking').value=event.observed;$('wave-id').value=event.wave_id;$('onset-camera').value=event.onset_camera||'';
   $('breaking-confidence').value=event.confidence;$('complete').checked=event.observation_complete;
   $('criterion').value=event.criterion;$('breaking-notes').value=event.notes;
   $('delete-onset').disabled = !event.onset_pixel;
-  $('onset-info').textContent=event.onset_camera?`Onset assigned to ${event.onset_camera}, original frame ${documentData.pair.cameras[event.onset_camera].frame_index}. Location ${event.onset_pixel?event.onset_pixel.map(v=>v.toFixed(2)).join(', ')+' raw px':'unspecified'}.`:'';
+  const frame = documentData.pair.cameras[event.onset_camera];
+  let detail = frame ? `Onset: ${event.onset_camera} frame ${frame.frame_index} at ${(frame.elapsed_ns / 1e9).toFixed(3)} s.` : '';
+  if (frame && event.onset_pixel) {
+    detail += ` Location ${event.onset_pixel.map(v => v.toFixed(2)).join(', ')} raw px.`;
+  }
+  $('onset-info').textContent = detail;
+}
+function renderWave(waveNumber) {
+  $('wave-number').textContent = `Wave ${waveNumber}`;
+  const boundary = $('wave-boundary');
+  const endsWave = documentData.breaking.observed === 'yes';
+  boundary.hidden = !endsWave;
+  boundary.textContent = endsWave ? `Next pair starts Wave ${waveNumber + 1}.` : '';
 }
 function renderGeometry(rows) {
   $('geometry').replaceChildren();
@@ -366,7 +389,7 @@ async function loadPair(index,force=false) {
     const pair=documentData.pair;
     views.forEach((view,i)=>{$(`caption${i}`).textContent=`cam${i} · frame ${frames[i]} · ${(pair.cameras[`cam${i}`].elapsed_ns/1e9).toFixed(3)} s · used in ${pair.cameras[`cam${i}`].pair_uses} pair(s)`;});
     $('timing').textContent=`Host read gap ${pair.host_gap_ms.toFixed(3)} ms. Exposure timing uncertainty is unknown.`;
-    renderObjects();renderBreaking();renderGeometry(result.geometry);
+    renderObjects();renderBreaking();renderWave(result.wave_number);renderGeometry(result.geometry);
     renderLandmarkPreview(result.landmark_preview);message('');
   } catch(error) {message(error.message);}
   finally {loading=false;document.body.inert=false;draw();}
@@ -375,7 +398,7 @@ $('save').onclick=async()=>{
   if(draft) {message('Finish or cancel the pending annotation before saving.');return;}
   document.body.inert=true; geometrySequence++;
   try {const result=await api(`/api/pairs/${pairIndex}`,documentData);documentData=result.document;dirty=false;
-    $('save-state').textContent=`Saved revision ${documentData.revision}`;renderObjects();renderGeometry(result.geometry);
+    $('save-state').textContent=`Saved revision ${documentData.revision}`;renderObjects();renderWave(result.wave_number);renderGeometry(result.geometry);
     renderLandmarkPreview(result.landmark_preview);message('Revision saved.');}
   catch(error) {message(error.message);}
   finally {document.body.inert=false;}
@@ -437,6 +460,9 @@ $('wave-feature').onchange = () => {
   updateGeometry();
 };
 $('notes').oninput=()=>{documentData.notes=$('notes').value;changed();};
+for (const camera of [0, 1]) {
+  $(`mark-breaking${camera}`).onclick = () => markBreakingFrame(camera);
+}
 $('delete-onset').onclick = () => {
   const event = documentData?.breaking;
   if (!event?.onset_pixel) return;
@@ -448,7 +474,9 @@ $('delete-onset').onclick = () => {
 };
 for(const id of ['breaking','wave-id','onset-camera','breaking-confidence','complete','criterion','breaking-notes']) $(id).onchange=()=>{
   const event=documentData.breaking;
-  event.observed=$('breaking').value;event.wave_id=$('wave-id').value;event.onset_camera=$('onset-camera').value||null;
+  const onsetCamera = $('onset-camera').value || null;
+  if (onsetCamera !== event.onset_camera) event.onset_pixel = null;
+  event.observed=$('breaking').value;event.wave_id=$('wave-id').value;event.onset_camera=onsetCamera;
   event.confidence=Number($('breaking-confidence').value);event.observation_complete=$('complete').checked;
   event.criterion=$('criterion').value;event.notes=$('breaking-notes').value;
   if(event.observed!=='yes') {event.onset_camera=null;event.onset_pixel=null;}

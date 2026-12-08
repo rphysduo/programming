@@ -175,6 +175,29 @@ class AnnotationStore:
             return document
         return dict(empty_document(), pair=pair)
 
+    def saved_documents(self, *, before=None):
+        """Yield the latest saved revisions in pair order, optionally before a pair."""
+        limit = len(self.session.pairs) if before is None else before
+        indices = sorted(
+            int(match[1])
+            for folder in self.path.glob('pair_*')
+            if (match := re.fullmatch(r'pair_([0-9]{5,})', folder.name))
+            and int(match[1]) < limit
+            and folder.name == f'pair_{int(match[1]):05d}'
+        )
+        for index in indices:
+            document = self.load(index)
+            if document['revision']:
+                yield document
+
+    def wave_number(self, index):
+        """Number the pair by the saved breaking onsets in strictly earlier pairs."""
+        self.session.pair_info(index)
+        return 1 + sum(
+            document['breaking']['observed'] == 'yes'
+            for document in self.saved_documents(before=index)
+        )
+
     def save(self, index, data, expected_revision):
         """Append a validated revision and preserve stale edits on conflict."""
         if type(expected_revision) is not int or expected_revision < 0:

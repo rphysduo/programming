@@ -52,17 +52,16 @@ def extract_annotations(session, store, output_dir, config=None):
         raise ValueError('Choose an extraction directory separate from annotations')
     output.mkdir(parents=True, exist_ok=False)
     documents, rows, events = [], [], []
-    for index in range(len(session.pairs)):
-        document = store.load(index)
-        if not document['revision']:
-            continue
+    wave_number = 1
+    for document in store.saved_documents():
         observations = reconstruct_document(document, session)
-        documents.append(dict(annotations=document, reconstructed=observations))
+        documents.append(dict(annotations=document, reconstructed=observations, wave_number=wave_number))
         info = document['pair']
+        index = info['pair_index']
         for point in observations:
             geometry = point['geometry'] or {}
             xyz = geometry.get('X_board_mm', [None]*3)
-            rows.append(dict(pair_index=index, annotation_revision=document['revision'],
+            rows.append(dict(pair_index=index, annotation_revision=document['revision'], wave_number=wave_number,
                              point_id=point['id'], label=point['label'], order=point['order'],
                              wave_feature=point['wave_feature'],
                              status=point['status'], confidence=point['confidence'],
@@ -82,12 +81,14 @@ def extract_annotations(session, store, output_dir, config=None):
                              physical_height_mm=None, eta_mm=None, positional_uncertainty_mm=None))
         event = document['breaking']
         onset = event.get('onset_observation') or {}
-        events.append(dict(pair_index=index, annotation_revision=document['revision'],
+        events.append(dict(pair_index=index, annotation_revision=document['revision'], wave_number=wave_number,
                            wave_id=event['wave_id'], observed=event['observed'], confidence=event['confidence'],
                            onset_camera=event.get('onset_camera'), frame_index=onset.get('frame_index'),
                            elapsed_ns=onset.get('elapsed_ns'), read_timestamp_ns=onset.get('read_timestamp_ns'),
                            position_raw_px=event.get('onset_pixel'), observation_complete=event['observation_complete'],
                            criterion=event['criterion'], notes=event['notes']))
+        if event['observed'] == 'yes':
+            wave_number += 1
     manifest = dict(source_session=str(session.path), calibration_hashes=session.cal.hashes,
                     source_files=session.sources, annotation_directory=str(store.path),
                     coordinate_convention='Board XYZ in mm; physical up, tank axes and eta reference unverified',
@@ -97,14 +98,14 @@ def extract_annotations(session, store, output_dir, config=None):
                'cam0_frame','cam1_frame','cam0_elapsed_ns','cam1_elapsed_ns','host_gap_ms',
                'cam0_u','cam0_v','cam1_u','cam1_v','board_x_mm','board_y_mm','board_z_mm',
                'geometry_valid','flags','masked_by','reproj_cam0_px','reproj_cam1_px','epipolar_px',
-               'physical_height_mm','eta_mm','positional_uncertainty_mm','wave_feature']
+               'physical_height_mm','eta_mm','positional_uncertainty_mm','wave_feature','wave_number']
     # Strict JSON normalization removes nonfinite diagnostics before CSV export.
     import json
     rows = json.loads(json_text(rows))
     write_csv(output/'surface_observations.csv', rows, columns)
     write_csv(output/'breaking_events.csv', events, ['pair_index','annotation_revision','wave_id','observed',
         'confidence','onset_camera','frame_index','elapsed_ns','read_timestamp_ns','position_raw_px',
-        'observation_complete','criterion','notes'])
+        'observation_complete','criterion','notes','wave_number'])
     profile_summary = {}
     if config is not None:
         from .pipeline import export_profiles, digest
