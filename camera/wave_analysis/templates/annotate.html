@@ -30,7 +30,7 @@
 <label><input id="guide" type="checkbox" checked> Epipolar guide</label>
 <label><input id="magnify" type="checkbox" checked> Magnifier</label>
 </div>
-<div class="toolbar"><label>Search band ±px <input id="band" type="number" min="2" max="100" value="12"></label><button id="suggest">Suggest from rough traces</button><button id="accept-suggestion">Accept selected suggestion</button></div>
+<div class="toolbar"><label>Search band ±px <input id="band" type="number" min="2" max="100" value="12"></label><button id="suggest">Suggest from rough traces</button></div>
 <p class="hint">Draw one rough Image trace in each view, mask reflections, then Suggest. Select a suggestion to accept it, drag to correct it, or Delete selected to reject it. Save revision after review.</p>
 <p class="hint">Click the same physical feature in both cameras. Wheel to zoom, Shift-drag or right-drag to pan. Trace each view independently. In Select / edit, drag a point or vertex to correct it.</p>
 <div id="views">
@@ -59,8 +59,7 @@
 <option value="{{ value }}">{{ name }}</option>
 {% endfor %}
 </select><span class="hint"> Tag the peak and its adjacent troughs for a landmark estimate. Front is ahead of the peak in the direction of travel.</span></label>
-<label>Confidence, 0 to 1 <input id="confidence" type="number" min="0" max="1" step="0.05"></label>
-<label id="status-label">Correspondence <select id="status"><option value="uncertain">Uncertain</option><option value="verified">Verified physical match</option><option value="unmatched">Unmatched</option></select></label>
+<button id="accept-suggestion" type="button" hidden>Accept suggestion</button>
 <label id="direction-label">Trace direction <select id="direction"><option value="unknown">Unknown</option><option value="along_propagation">Vertices follow propagation</option></select></label>
 <label>Observation notes <textarea id="object-notes" rows="2"></textarea></label>
 <p id="origin"></p>
@@ -81,7 +80,6 @@
 <label>Wave ID, or trial <input id="wave-id" placeholder="trial or a researcher-assigned wave ID"></label>
 <label>Onset camera <select id="onset-camera"><option value="">Select for a yes outcome</option><option value="cam0">cam0</option><option value="cam1">cam1</option></select></label>
 <button id="delete-onset" type="button" disabled>Delete breaking point</button>
-<label>Confidence, 0 to 1 <input id="breaking-confidence" type="number" min="0" max="1" step="0.05" value="0.5"></label>
 <label><input id="complete" type="checkbox"> Complete outcome remained observable</label>
 <label>Onset criterion <textarea id="criterion" rows="2"></textarea></label>
 <label>Event notes <textarea id="breaking-notes" rows="2"></textarea></label>
@@ -90,7 +88,7 @@
 </div>
 <section>
 <h2>Point geometry</h2>
-<p>Two camera observations show board XYZ in millimeters when triangulation succeeds. Uncertain matches show a preview. Mark the same physical feature as verified before including it in analysis. Geometry checks and exclusion masks still apply.</p>
+<p>Two manual clicks create a stereo match. Board XYZ is shown in millimeters when triangulation succeeds. Geometry checks and exclusion masks still apply.</p>
 <div class="table-wrap"><table><thead><tr><th>Point</th><th>Correspondence</th><th>Board X, Y, Z (mm)</th><th>Geometry checks</th><th>Reprojection 0 / 1 (px)</th><th>Epipolar (px)</th><th>Flags</th></tr></thead><tbody id="geometry"></tbody></table></div>
 </section>
 </body>

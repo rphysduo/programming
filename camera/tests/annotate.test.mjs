@@ -41,7 +41,7 @@ function loadEditor() {
   return {context, element};
 }
 
-test('a second camera click creates a point on a plain HTTP lab page', () => {
+test('a second manual camera click completes a match on a plain HTTP lab page', () => {
   const {context} = loadEditor();
   const points = JSON.parse(vm.runInContext(`
     draw = () => {};
@@ -56,12 +56,62 @@ test('a second camera click creates a point on a plain HTTP lab page', () => {
   `, context));
 
   assert.deepEqual(points.map(({cam0, cam1, status}) => ({cam0, cam1, status})), [
-    {cam0: [10, 20], cam1: [30, 40], status: 'uncertain'},
-    {cam0: [11, 21], cam1: [31, 41], status: 'uncertain'},
+    {cam0: [10, 20], cam1: [30, 40], status: 'verified'},
+    {cam0: [11, 21], cam1: [31, 41], status: 'verified'},
   ]);
   assert.match(points[0].id, /^[a-f0-9]{32}$/);
   assert.match(points[1].id, /^[a-f0-9]{32}$/);
   assert.notEqual(points[0].id, points[1].id);
+});
+
+test('an edit keeps a manual match usable and sends an edited suggestion back to review', () => {
+  const {context} = loadEditor();
+  const points = JSON.parse(vm.runInContext(`
+    draw = () => {};
+    documentData = {points: [
+      {id: 'manual', cam0: [4, 6], cam1: [2, 6], origin: 'human', status: 'verified'},
+      {id: 'suggested', cam0: [4, 6], cam1: [2, 6], origin: 'machine', status: 'verified', human_reviewed: true},
+    ]};
+    views[0].screen = () => [10, 15];
+    views[0].raw = point => point;
+    views[0].inside = () => true;
+    views[0].drawMagnifier = () => {};
+    for (const item of documentData.points) {
+      selected = {group: 'points', id: item.id};
+      views[0].drag = {kind: 'vertex', position: [0, 0]};
+      views[0].move({});
+    }
+    JSON.stringify(documentData.points);
+  `, context));
+  assert.deepEqual(points.map(point => point.cam0), [[10, 15], [10, 15]]);
+  assert.equal(points[0].status, 'verified');
+  assert.equal(points[1].status, 'uncertain');
+  assert.equal(points[1].human_reviewed, false);
+});
+
+test('saved manual matches and machine suggestions can be accepted individually', () => {
+  const {context, element} = loadEditor();
+  vm.runInContext(`
+    draw = () => {};
+    renderObjects = () => {};
+    updateGeometry = () => {};
+    documentData = {points: [
+      {id: 'saved', cam0: [4, 6], cam1: [2, 6], origin: 'human', status: 'uncertain'},
+      {id: 'suggested', cam0: [4, 6], cam1: [2, 6], origin: 'machine', status: 'uncertain'},
+      {id: 'single-view', cam0: [4, 6], cam1: null, origin: 'human', status: 'unmatched'},
+    ]};
+    selected = {group: 'points', id: 'saved'};
+  `, context);
+  const state = () => JSON.parse(vm.runInContext('JSON.stringify(documentData.points)', context));
+  element('accept-suggestion').onclick();
+  assert.deepEqual(state().map(point => point.status), ['verified', 'uncertain', 'unmatched']);
+  vm.runInContext("selected.id = 'suggested';", context);
+  element('accept-suggestion').onclick();
+  assert.equal(state()[1].status, 'verified');
+  assert.equal(state()[1].human_reviewed, true);
+  vm.runInContext("selected.id = 'single-view';", context);
+  element('accept-suggestion').onclick();
+  assert.equal(state()[2].status, 'unmatched');
 });
 
 test('the selected point can be classified and cleared without changing its name or pixels', () => {

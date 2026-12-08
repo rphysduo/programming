@@ -374,9 +374,10 @@ Open port 5005. This reads the videos directly: PNG export is unnecessary.
 2. In the default **Stereo point** mode, click a feature in either view and
    then the same physical feature in the other. Use the cursor magnifier,
    independent wheel zoom, and right/Shift-drag pan. **Fit views** resets display.
-3. Each candidate starts **Uncertain**. Select **Verified physical match** only
-   when supported. Uncertain points can display preview board XYZ but do not
-   enter the accepted physical profile. Keep unmatched points when ambiguous.
+3. The second manual click completes the match. Save it after labeling the
+   landmark. Use **Keep unmatched point** when only one view is clear.
+   Machine suggestions still require **Accept suggestion**. Previously saved
+   unreviewed pairs show **Use saved match** when you select the point.
    In **Selected observation**, set **Wave feature** to **Peak**, **Front trough**
    or **Back trough**. The front trough is the adjacent trough ahead of the peak
    in the direction of travel. The back trough is the adjacent trough behind it.
@@ -385,11 +386,12 @@ Open port 5005. This reads the videos directly: PNG export is unnecessary.
 4. In **Image trace**, click ordered vertices along one visible boundary and
    finish the trace. Trace each camera separately. Traces alone do not establish
    stereo identity or automatically become a wave profile.
-5. Draw reflection, glare and occlusion masks. Use Select/edit to correct items;
-   moving a verified point returns it to uncertain. Record along-profile order.
+5. Draw reflection, glare and occlusion masks. Use Select / edit to correct
+   items. Review machine suggestions again after moving them. Record
+   along-profile order.
 6. At the first visible spill or crest overturning, select **Mark breaking
    frame** in the camera that shows it. The label uses that camera's original
-   frame and recorded elapsed time. Add confidence, notes or a wave ID as
+   frame and recorded elapsed time. Add notes or a wave ID as
    needed. **No** requires a complete visible outcome. Use **Unknown** if the
    outcome leaves view or to withdraw an onset. For location studies, the
    optional **Breaking location** tool records a raw image pixel. **Delete
@@ -706,7 +708,7 @@ required to inspect videos and annotate/reconstruct points.
 | No saved pairs | Use the exact capture session. Video-native `annotate` reads videos; legacy `label` needs `pairs/` from capture/export |
 | ROI file missing | Finish §2.5, validate JSON, and use its actual path; never type a quoted pathname as a shell command |
 | Stereo file missing after calibration | Finish the capture/solve, stop the server, and `ls` the explicit output path before world/recording |
-| Point is uncertain / coordinates unavailable | Complete the two clicks; review status. Exported XYZ is limited to verified candidates; η needs a measured configuration |
+| Point needs review or coordinates are unavailable | Complete both clicks for a manual match. Accept machine suggestions or use a saved match after checking both clicks. η needs a measured configuration |
 | Cannot click second view | Confirm Stereo point mode and current code; inspect browser console. The editor supports plain HTTP and either click order |
 | Output already exists | Choose a new analysis/calibration output; reopen an existing annotation store to append revisions |
 | Old calibration still appears | Existing sessions deliberately retain their snapshots. Start a new session for a new rig; do not overwrite an old one |

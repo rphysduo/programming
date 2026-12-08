@@ -192,7 +192,7 @@ class View {
       const item=currentObject();
       if (selected.group==='points') {
         item[`cam${this.camera}`]=point;
-        if (item.status==='verified') item.status='uncertain';
+        if (item.origin==='machine' && item.status==='verified') item.status='uncertain';
       } else item.vertices_px[selected.vertex]=point;
       if (item.origin==='machine') {item.human_reviewed=false;item.machine_edited=true;}
       this.drag.moved=true;
@@ -270,10 +270,10 @@ function addClick(camera,point) {
     if(!draft) {draft={camera,pixel:point};showGuide(camera,point);message('Click the same physical feature in the other camera, or keep it unmatched.');}
     else if(draft.camera===camera) {draft.pixel=point;showGuide(camera,point);}
     else {
-      const item={...newObject(),order:documentData.points.length,status:'uncertain',cam0:null,cam1:null};
+      const item={...newObject(),order:documentData.points.length,status:'verified',cam0:null,cam1:null};
       item[`cam${draft.camera}`]=draft.pixel;item[`cam${camera}`]=point;
       documentData.points.push(item);selected={group:'points',id:item.id};cancelDraft();changed();renderObjects();updateGeometry();
-      message('Candidate added. Set its wave feature in the editor and mark it Verified when supported.');
+      message('Stereo match added. Choose its wave feature and save the revision.');
     }
   } else if(mode==='onset') {
     markBreakingFrame(camera, point);
@@ -284,6 +284,11 @@ function addClick(camera,point) {
     draft.vertices.push(point);message(`${draft.vertices.length} vertices. Click Finish trace / mask when complete.`);
   }
   draw();
+}
+function canAcceptObservation(item, group) {
+  if (!item) return false;
+  if (group === 'points') return item.status === 'uncertain' && Boolean(item.cam0 && item.cam1);
+  return group === 'traces' && item.origin === 'machine' && item.human_reviewed !== true;
 }
 function renderObjects() {
   const container=$('objects');container.replaceChildren();
@@ -299,12 +304,15 @@ function renderObjects() {
   }
   const item=currentObject();$('editor').disabled=!item;
   $('wave-feature-label').hidden = !item || selected.group !== 'points';
+  const accept = $('accept-suggestion');
+  accept.hidden = !canAcceptObservation(item, selected?.group);
+  accept.textContent = item?.origin === 'machine' ? 'Accept suggestion' : 'Use saved match';
   if(item) {
-    $('label').value=item.label||'';$('confidence').value=item.confidence;$('object-notes').value=item.notes||'';
+    $('label').value=item.label||'';$('object-notes').value=item.notes||'';
     $('wave-feature').value = item.wave_feature || '';
-    $('status-label').hidden=selected.group!=='points';$('direction-label').hidden=selected.group!=='traces';
-    $('status').value=item.status||'uncertain';$('direction').value=item.direction||'unknown';
-    $('origin').textContent=`Origin ${item.origin}, reviewed ${item.human_reviewed===true}. ${selected.group==='points'?'Drag either observation to correct its position. Editing a verified point returns it to uncertain.':'Select a vertex and drag to edit its position.'}`;
+    $('direction-label').hidden=selected.group!=='traces';
+    $('direction').value=item.direction||'unknown';
+    $('origin').textContent=selected.group==='points'?'Drag either observation to correct its position.':'Select a vertex and drag to edit its position.';
   }
   draw();
 }
@@ -323,7 +331,7 @@ function markBreakingFrame(camera, point = null) {
 function renderBreaking() {
   const event=documentData.breaking;
   $('breaking').value=event.observed;$('wave-id').value=event.wave_id;$('onset-camera').value=event.onset_camera||'';
-  $('breaking-confidence').value=event.confidence;$('complete').checked=event.observation_complete;
+  $('complete').checked=event.observation_complete;
   $('criterion').value=event.criterion;$('breaking-notes').value=event.notes;
   $('delete-onset').disabled = !event.onset_pixel;
   const frame = documentData.pair.cameras[event.onset_camera];
@@ -343,6 +351,7 @@ function renderWave(waveNumber) {
 function renderGeometry(rows) {
   $('geometry').replaceChildren();
   const format=value=>typeof value==='number'?value.toFixed(3):'unavailable';
+  const correspondence={verified:'Matched',uncertain:'Needs review',unmatched:'One view'};
   rows.forEach(item=>{
     const geometry=item.geometry, row=document.createElement('tr');
     const hasXYZ = geometry && geometry.X_board_mm.every(Number.isFinite);
@@ -351,7 +360,7 @@ function renderGeometry(rows) {
       xyz = geometry.X_board_mm.map(format).join(', ');
       if (item.status !== 'verified') xyz += ' (preview)';
     }
-    const cells=[pointLabel(item),item.status,xyz,
+    const cells=[pointLabel(item),correspondence[item.status],xyz,
       geometry?(geometry.valid?'Pass':'Fail'):'—',geometry?`${format(geometry.reproj_error_cam0_px)} / ${format(geometry.reproj_error_cam1_px)}`:'—',
       geometry?format(geometry.epipolar_sampson_px):'—',
       [...(geometry?geometry.flags:[]),...(item.mask_ids.length?['inside exclusion mask']:[])].join(', ')];
@@ -438,16 +447,17 @@ for(const [button,delta] of [['earlier',-1],['later',1]]) $(button).onclick=()=>
   [points[index],points[target]]=[points[target],points[index]];
   points.forEach((point,i)=>point.order=i);changed();renderObjects();
 };
-for(const [id,key] of [['label','label'],['confidence','confidence'],['object-notes','notes']]) $(id).oninput=()=>{
+for(const [id,key] of [['label','label'],['object-notes','notes']]) $(id).oninput=()=>{
   const item=currentObject(); if(!item) return;
-  item[key]=id==='confidence'?Number($(id).value):$(id).value;
+  item[key]=$(id).value;
   changed(); draw();
 };
-for(const [id,key] of [['label','label'],['confidence','confidence'],['status','status'],['direction','direction'],['object-notes','notes']]) $(id).onchange=()=>{
-  const item=currentObject();if(!item) return;
-  item[key]=id==='confidence'?Number($(id).value):$(id).value;
-  if(id==='status' && item.status==='verified' && item.origin==='machine') item.human_reviewed=true;
-  changed();renderObjects();updateGeometry();
+$('label').onchange=()=>{renderObjects();updateGeometry();};
+$('direction').onchange=()=>{
+  const item=currentObject();
+  if (!item || selected.group !== 'traces') return;
+  item.direction=$('direction').value;
+  changed();
 };
 $('wave-feature').onchange = () => {
   if (selected?.group !== 'points') return;
@@ -472,18 +482,18 @@ $('delete-onset').onclick = () => {
   draw();
   message('Breaking point removed. Save revision to keep the change.');
 };
-for(const id of ['breaking','wave-id','onset-camera','breaking-confidence','complete','criterion','breaking-notes']) $(id).onchange=()=>{
+for(const id of ['breaking','wave-id','onset-camera','complete','criterion','breaking-notes']) $(id).onchange=()=>{
   const event=documentData.breaking;
   const onsetCamera = $('onset-camera').value || null;
   if (onsetCamera !== event.onset_camera) event.onset_pixel = null;
   event.observed=$('breaking').value;event.wave_id=$('wave-id').value;event.onset_camera=onsetCamera;
-  event.confidence=Number($('breaking-confidence').value);event.observation_complete=$('complete').checked;
+  event.observation_complete=$('complete').checked;
   event.criterion=$('criterion').value;event.notes=$('breaking-notes').value;
   if(event.observed!=='yes') {event.onset_camera=null;event.onset_pixel=null;}
   changed();renderBreaking();draw();
 };
-for(const [id,key] of [['wave-id','wave_id'],['breaking-confidence','confidence'],['criterion','criterion'],['breaking-notes','notes']]) $(id).oninput=()=>{
-  documentData.breaking[key]=id==='breaking-confidence'?Number($(id).value):$(id).value;
+for(const [id,key] of [['wave-id','wave_id'],['criterion','criterion'],['breaking-notes','notes']]) $(id).oninput=()=>{
+  documentData.breaking[key]=$(id).value;
   changed();
 };
 window.addEventListener('beforeunload',event=>{if(dirty || draft) {event.preventDefault();event.returnValue='';}});
@@ -514,13 +524,13 @@ $('suggest').onclick=async()=>{
     documentData.traces.push(...result.traces);documentData.points.push(...result.points);
     documentData.suggestion_diagnostics=result.diagnostics;
     changed();renderObjects();updateGeometry();
-    message(`${result.traces.length} candidate segments, ${result.points.length} uncertain matches. Coverage cam0/cam1: ${Math.round(result.diagnostics.cam0.coverage_fraction*100)}% / ${Math.round(result.diagnostics.cam1.coverage_fraction*100)}%. Review each suggestion; these are not measured surface points yet.`);
+    message(`${result.traces.length} suggested segments, ${result.points.length} suggested matches. Coverage cam0/cam1: ${Math.round(result.diagnostics.cam0.coverage_fraction*100)}% / ${Math.round(result.diagnostics.cam1.coverage_fraction*100)}%. Review each suggestion before using it.`);
   } catch(error) {message(error.message);} finally {$('suggest').disabled=false;}
 };
 $('accept-suggestion').onclick=()=>{
   const item=currentObject();
-  if(!item || item.origin!=='machine') {message('Select a machine suggestion first.');return;}
-  item.human_reviewed=true;
+  if(!canAcceptObservation(item, selected?.group)) return;
+  if(item.origin==='machine') item.human_reviewed=true;
   if(selected.group==='points') item.status='verified';
   changed();renderObjects();updateGeometry();
   message(selected.group==='points'?'Stereo identity marked reviewed. Geometry limits still apply. Save revision.':'Trace marked reviewed. A single-view trace does not establish a stereo match. Save revision.');
