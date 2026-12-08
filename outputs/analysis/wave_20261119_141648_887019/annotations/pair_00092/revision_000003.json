@@ -1,0 +1,124 @@
+{
+  "points": [
+    {
+      "id": "adfa8cef466c926f758888fc1982fb52",
+      "label": "",
+      "confidence": 0.5,
+      "origin": "human",
+      "notes": "",
+      "order": 0,
+      "status": "verified",
+      "cam0": [
+        457.4496644295302,
+        641.0648791421979
+      ],
+      "cam1": [
+        1443.221476510067,
+        840.796422766359
+      ]
+    },
+    {
+      "id": "cf6a60e753e32ee7d76a7e1c3d033754",
+      "label": "",
+      "confidence": 0.5,
+      "origin": "human",
+      "notes": "",
+      "order": 1,
+      "status": "verified",
+      "cam0": [
+        575.8527207053248,
+        632.5657358138812
+      ],
+      "cam1": [
+        1323.111042063153,
+        822.909076785645
+      ]
+    }
+  ],
+  "traces": [],
+  "masks": [],
+  "breaking": {
+    "observed": "yes",
+    "wave_id": "",
+    "onset_camera": "cam0",
+    "onset_pixel": null,
+    "observation_complete": false,
+    "confidence": 0.5,
+    "notes": "",
+    "criterion": "First visible crest overturning or spilling foam attached to the wave, checked in adjacent frames",
+    "onset_observation": {
+      "frame_index": 85,
+      "elapsed_ns": 10899397936,
+      "read_timestamp_ns": 1795115819816989705,
+      "device": "0",
+      "pair_uses": 2
+    }
+  },
+  "schema_version": 1,
+  "revision": 3,
+  "notes": "",
+  "pair": {
+    "pair_index": 92,
+    "frame_indices": [
+      85,
+      92
+    ],
+    "cameras": {
+      "cam0": {
+        "frame_index": 85,
+        "elapsed_ns": 10899397936,
+        "read_timestamp_ns": 1795115819816989705,
+        "device": "0",
+        "pair_uses": 2
+      },
+      "cam1": {
+        "frame_index": 92,
+        "elapsed_ns": 10959851566,
+        "read_timestamp_ns": 1795115819877443335,
+        "device": "1",
+        "pair_uses": 1
+      }
+    },
+    "host_gap_ms": 60.45363,
+    "representative_elapsed_seconds": 10.929624751,
+    "exposure_time_uncertainty_seconds": null
+  },
+  "calibration_hashes": {
+    "cam0_intrinsics.npz": "529adac7fd421b70ee4c4e8abc5b853d1395512ddfa12d6adac3bd79c25e8992",
+    "cam1_intrinsics.npz": "e4736c561d61e1622a163b5e7912f92fc10468f8e4f3fce5c5d82c78b8e5766b",
+    "stereo_params.npz": "48f454ae09efceebd80d1b76dfe350ad73fd4df6bc880100d437bdef5fa5fb77",
+    "tank_alignment.npz": "30d50eeda1bb88ced435f42b7a742ba2e24336729c1c79c4820b67ab38325ef0"
+  },
+  "source_session": "/Users/aneelgupta/School/Rphys/programming/outputs/wave_20261119_141648_887019",
+  "code": {
+    "commit": "8e5caa9047b9d3201dccc17240aa0c33759798f3",
+    "dirty": true,
+    "implementation_sha256": {
+      "camera/wave_analysis/README.md": "c9e73f65a1bca31078d08642b627a6c991953c552053ed01c6125271cd1da41a",
+      "camera/wave_analysis/__init__.py": "09df921bb0aacec83f90bb929bbb6e6b19587e427487cf31a535fe26994936b9",
+      "camera/wave_analysis/analyze_wave_trial.py": "0a8a4930803c783506179477af4a8a3a224e415b2f3694bc3c800e624a114e67",
+      "camera/wave_analysis/annotation_web.py": "1140c22abd5fa334b8120e5cf8f756c87813a68daa17f88d2781780bc502aa6a",
+      "camera/wave_analysis/annotations.py": "b182fe30c00e0a6231aac0aa0810782c2c8ca4f60524c7bcbca8405e201d9188",
+      "camera/wave_analysis/auto_tracking.py": "e7ad174d6177854aef8033715c05216607a4d9ae74fc252957a9587a2fe6d9fa",
+      "camera/wave_analysis/automation_cli.py": "1631822ef079faa8c0993ebdfd77f7e7d780046527996cf24b5d9e7083103319",
+      "camera/wave_analysis/config.py": "5d7ea83c24a7de4f565f295ea7b06dc0714fcffbdf4a34b5de287e9b027d7e30",
+      "camera/wave_analysis/dataset.py": "2728e99472af0490b4d2b386b2021e8eee04d136261c2d2b9d24d53a80a0938e",
+      "camera/wave_analysis/demo_wave_automation.py": "3697f9223dd05f8cea4200fab784a61794cd011f960f1637e371c0ce3f632901",
+      "camera/wave_analysis/pipeline.py": "63d72f8026105754b63e6aa72a00f8fec3d9e5c7ef4a2323cd8ff2f43d166f4a",
+      "camera/wave_analysis/plots.py": "0dc5dee352a22e5ccf2787a816d92f2c359d071841fe4fcb42b3dac4e8de93f5",
+      "camera/wave_analysis/prediction.py": "4f070d8d69038c3b23e76ddb5ae3330541753a519198b5e2ace5135cc2fd1df5",
+      "camera/wave_analysis/profiles.py": "6b514da9043e3c83af9f58cc8b0ed23d1b523f98111d19dfff54fc45e226e64c",
+      "camera/wave_analysis/reports.py": "ac0d369d5c61ea4fd30cab6215044d17689a3ac3e1fec90730f25a360d61cae8",
+      "camera/wave_analysis/requirements.txt": "80b2428c2352fd923397a1bb239ba73c53731bbef9094f5d6a5065af3b3a5379",
+      "camera/wave_analysis/session_io.py": "9269d19de4b38a20ca0e4ac53dd22f9a3429e08fac221295e91492128a016f15",
+      "camera/wave_analysis/static/annotate.css": "04b40b86477c39575f5704f6ebfda25097dbc0cd73b6e68a0d1d8b4984e3100f",
+      "camera/wave_analysis/static/annotate.js": "3c15f172e360af86adbd0cd489db4594d8740efa808987f2767d34d4e81774c2",
+      "camera/wave_analysis/stereo.py": "e8667eaaeafd8a6c7fa23de452220fca91ffbd35bcdeba0465522d2d383f0859",
+      "camera/wave_analysis/suggestions.py": "4981e8a3e4f43fa0bd49e4c29abb4c4c6988dba2e6f38b1d3f2cee58d81e7918",
+      "camera/wave_analysis/templates/annotate.html": "17dc70db191578f1c91ff2d50d8073c31d9748443c5077a5e2ddc0deb362f972",
+      "camera/wave_analysis/tracking.py": "d8b7c750cf05c6f6b4eaed5f9677f3a0757503fa2d2fa949503cb70c86ca49b8",
+      "camera/wave_analysis/wave_features.py": "1c3a4604330c429fbbb613b9aaaad7677477652b0d6804208a517201681847b6"
+    }
+  },
+  "saved_utc": "2026-12-08T06:24:15.740640+00:00"
+}

@@ -1,0 +1,5 @@
+kind,date,quantity,value_mm,details,source
+Small board code,2026-10-19,Configured square side shown in chat,26.9875,Active square size in the first stereo solve is unresolved.,https://chatgpt.com/c/6aa838cf-6980-83ea-a41f-8d309cbc69d3
+Small board measurement,2026-11-05,"Five-square span, both directions",140,Implies 28 mm per square. This verifies target spacing only.,"Diagnose calibration failure, November 5"
+Ruler,2026-10-29,Blue-dot center separation,155,The visible saved A-B clicks do not identify both measured dot centers.,https://chatgpt.com/c/6aa838cf-6980-83ea-a41f-8d309cbc69d3
+Ramp,2026-11-04,Approximate longitudinal reference span,600,Endpoint and trial matching remains unresolved.,"Diagnose calibration failure, November 4"
