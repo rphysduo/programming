@@ -375,9 +375,9 @@ Open port 5005. This reads the videos directly: PNG export is unnecessary.
    then the same physical feature in the other. Use the cursor magnifier,
    independent wheel zoom, and right/Shift-drag pan. **Fit views** resets display.
 3. The second manual click completes the match. Save it after labeling the
-   landmark. Use **Keep unmatched point** when only one view is clear.
-   Machine suggestions still require **Accept suggestion**. Previously saved
-   unreviewed pairs show **Use saved match** when you select the point.
+   landmark. Earlier manual labels with clicks in both views also count as
+   matches. Use **Keep unmatched point** when only one view is clear.
+   Machine suggestions still require **Accept suggestion**.
    In **Selected observation**, set **Wave feature** to **Peak**, **Front trough**
    or **Back trough**. The front trough is the adjacent trough ahead of the peak
    in the direction of travel. The back trough is the adjacent trough behind it.
@@ -460,10 +460,11 @@ python -m camera analyze extract --session "$SESSION" \
   --from-annotations "$ANN" --output-dir "$RUN/geometry01"
 ```
 
-`surface_observations.csv` and `reconstruction.json` preserve statuses/pixels and
-geometry flags; uncertain points have no default exported XYZ. Physical height
-and η remain null without a measured configuration. `breaking_events.csv` keeps
-outcomes. Null/unavailable/unreviewed is not a license to substitute guessed values.
+`surface_observations.csv` includes all saved points and their available pixels.
+Manual two-view matches and accepted machine matches are triangulated. Geometry
+checks and exclusion masks determine which matches can enter the measured
+profile. Physical height and η require a measured configuration.
+`breaking_events.csv` keeps outcomes.
 
 Create the session-bound physical template:
 
@@ -708,7 +709,7 @@ required to inspect videos and annotate/reconstruct points.
 | No saved pairs | Use the exact capture session. Video-native `annotate` reads videos; legacy `label` needs `pairs/` from capture/export |
 | ROI file missing | Finish §2.5, validate JSON, and use its actual path; never type a quoted pathname as a shell command |
 | Stereo file missing after calibration | Finish the capture/solve, stop the server, and `ls` the explicit output path before world/recording |
-| Point needs review or coordinates are unavailable | Complete both clicks for a manual match. Accept machine suggestions or use a saved match after checking both clicks. η needs a measured configuration |
+| Point needs review or coordinates are unavailable | Complete both clicks for a manual match. Accept machine suggestions after checking both clicks. η needs a measured configuration |
 | Cannot click second view | Confirm Stereo point mode and current code; inspect browser console. The editor supports plain HTTP and either click order |
 | Output already exists | Choose a new analysis/calibration output; reopen an existing annotation store to append revisions |
 | Old calibration still appears | Existing sessions deliberately retain their snapshots. Start a new session for a new rig; do not overwrite an old one |

@@ -1,4 +1,4 @@
-"""Diagnostic reconstruction of human-verified observations with existing geometry."""
+"""Diagnostic reconstruction of manual matches and reviewed machine suggestions."""
 import numpy as np
 import cv2
 
@@ -10,8 +10,8 @@ from .reports import json_text, output_path, write_csv
 def reconstruct_document(document, session, *, include_previews=False):
     """Return board XYZ and geometry flags for reviewed points.
 
-    The browser can request provisional XYZ for unreviewed two-view points.
-    The default keeps unreviewed coordinates out of the analysis export.
+    Manual two-view points, including legacy annotations, are treated as matches.
+    The browser can request provisional XYZ for unreviewed machine suggestions.
 
     Physical up, tank axes and still-water reference await measured configuration.
     Annotation confidence and timing remain independent of the geometry gates.
@@ -26,15 +26,16 @@ def reconstruct_document(document, session, *, include_previews=False):
             if observation is not None and cv2.pointPolygonTest(
                     np.asarray(mask['vertices_px'], np.float32), tuple(observation), False) >= 0:
                 masked.append(mask['id'])
+        has_both_views = point.get('cam0') is not None and point.get('cam1') is not None
+        status = 'verified' if has_both_views and point['origin'] == 'human' else point['status']
         item = dict(id=point['id'], label=point.get('label', ''), order=point['order'],
                     wave_feature=point.get('wave_feature'),
-                    status=point['status'], confidence=point['confidence'],
+                    status=status, confidence=point['confidence'],
                     cam0=point.get('cam0'), cam1=point.get('cam1'), mask_ids=masked,
                     geometry=None, usable_for_profile=False, physical_height_mm=None,
                     eta_mm=None, positional_uncertainty_mm=None,
                     physical_accuracy='unvalidated', physical_frame_status='board axes only')
-        has_both_views = item['cam0'] is not None and item['cam1'] is not None
-        if point['status'] == 'verified' or (include_previews and has_both_views):
+        if status == 'verified' or (include_previews and has_both_views):
             result = triangulate_point(point['cam0'], point['cam1'], session.cal)
             result['X_board_mm'] = cam0_to_board(np.asarray(result['X_cam0_mm']), session.cal).tolist()
             item['geometry'] = result

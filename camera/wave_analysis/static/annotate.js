@@ -286,9 +286,9 @@ function addClick(camera,point) {
   draw();
 }
 function canAcceptObservation(item, group) {
-  if (!item) return false;
+  if (!item || item.origin !== 'machine') return false;
   if (group === 'points') return item.status === 'uncertain' && Boolean(item.cam0 && item.cam1);
-  return group === 'traces' && item.origin === 'machine' && item.human_reviewed !== true;
+  return group === 'traces' && item.human_reviewed !== true;
 }
 function renderObjects() {
   const container=$('objects');container.replaceChildren();
@@ -304,9 +304,7 @@ function renderObjects() {
   }
   const item=currentObject();$('editor').disabled=!item;
   $('wave-feature-label').hidden = !item || selected.group !== 'points';
-  const accept = $('accept-suggestion');
-  accept.hidden = !canAcceptObservation(item, selected?.group);
-  accept.textContent = item?.origin === 'machine' ? 'Accept suggestion' : 'Use saved match';
+  $('accept-suggestion').hidden = !canAcceptObservation(item, selected?.group);
   if(item) {
     $('label').value=item.label||'';$('object-notes').value=item.notes||'';
     $('wave-feature').value = item.wave_feature || '';
@@ -351,7 +349,6 @@ function renderWave(waveNumber) {
 function renderGeometry(rows) {
   $('geometry').replaceChildren();
   const format=value=>typeof value==='number'?value.toFixed(3):'unavailable';
-  const correspondence={verified:'Matched',uncertain:'Needs review',unmatched:'One view'};
   rows.forEach(item=>{
     const geometry=item.geometry, row=document.createElement('tr');
     const hasXYZ = geometry && geometry.X_board_mm.every(Number.isFinite);
@@ -360,7 +357,9 @@ function renderGeometry(rows) {
       xyz = geometry.X_board_mm.map(format).join(', ');
       if (item.status !== 'verified') xyz += ' (preview)';
     }
-    const cells=[pointLabel(item),correspondence[item.status],xyz,
+    const correspondence = item.cam0 && item.cam1
+      ? (item.status === 'verified' ? 'Matched' : 'Needs review') : 'One view';
+    const cells=[pointLabel(item),correspondence,xyz,
       geometry?(geometry.valid?'Pass':'Fail'):'—',geometry?`${format(geometry.reproj_error_cam0_px)} / ${format(geometry.reproj_error_cam1_px)}`:'—',
       geometry?format(geometry.epipolar_sampson_px):'—',
       [...(geometry?geometry.flags:[]),...(item.mask_ids.length?['inside exclusion mask']:[])].join(', ')];
@@ -530,7 +529,7 @@ $('suggest').onclick=async()=>{
 $('accept-suggestion').onclick=()=>{
   const item=currentObject();
   if(!canAcceptObservation(item, selected?.group)) return;
-  if(item.origin==='machine') item.human_reviewed=true;
+  item.human_reviewed=true;
   if(selected.group==='points') item.status='verified';
   changed();renderObjects();updateGeometry();
   message(selected.group==='points'?'Stereo identity marked reviewed. Geometry limits still apply. Save revision.':'Trace marked reviewed. A single-view trace does not establish a stereo match. Save revision.');

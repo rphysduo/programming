@@ -54,7 +54,11 @@ def create_app(session_path, output_dir, config_path=None):
                 raise ValueError('Expected a JSON annotation document')
             document = store.save(index, data, data.get('revision'))
         geometry = reconstruct_document(document, session, include_previews=True)
-        result = dict(document=document, geometry=geometry, wave_number=wave_number)
+        editor_document = dict(document, points=[
+            dict(point, status=observation['status'])
+            for point, observation in zip(document['points'], geometry)
+        ])
+        result = dict(document=editor_document, geometry=geometry, wave_number=wave_number)
         if config is not None and config['wave_measurement'] == 'landmarks':
             profiles, _ = build_profiles([dict(annotations=document, reconstructed=geometry)], config)
             result['landmark_preview'] = dict(mean_water_z_mm=config['mean_water_z_mm'],

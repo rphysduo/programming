@@ -251,13 +251,13 @@ def test_real_app_routes_and_reproducible_reconstruction(wave_session,tmp_path):
         extract_annotations(session,AnnotationStore(session,folder),tmp_path/'outputs'/'geometry')
 
 
-def test_unreviewed_matches_preview_xyz_and_keep_original_review_status(wave_session, tmp_path):
+def test_unreviewed_machine_matches_preview_xyz_without_export(wave_session, tmp_path):
     folder = tmp_path / 'outputs' / 'annotations'
     client = create_app(wave_session, folder).test_client()
     data = client.get('/api/pairs/0').get_json()['document']
-    good = point('uncertain')
+    good = dict(point('uncertain'), origin='machine', human_reviewed=False)
     bad = dict(good, id='bad_match', cam1=[30.2, 38.])
-    unmatched = dict(good, id='only_cam0', status='unmatched', cam1=None)
+    unmatched = dict(point('unmatched'), id='only_cam0', cam1=None)
     data['points'] = [good, bad, unmatched]
 
     live = client.post('/api/geometry', json=data).get_json()
@@ -279,6 +279,36 @@ def test_unreviewed_matches_preview_xyz_and_keep_original_review_status(wave_ses
     extract_annotations(session, AnnotationStore(session, folder), output)
     records = json.loads((output / 'reconstruction.json').read_text())
     assert all(p['geometry'] is None for p in records[0]['reconstructed'])
+
+
+def test_legacy_manual_matches_are_used_without_rewriting_the_saved_revision(wave_session, tmp_path):
+    session = WaveSession(wave_session)
+    folder = tmp_path / 'outputs' / 'annotations'
+    store = AnnotationStore(session, folder)
+    data = document()
+    data['points'] = [
+        dict(point('uncertain'), wave_feature='front_trough'),
+        dict(point('uncertain'), id='high_epipolar', order=1, cam1=[30.2, 38.]),
+        dict(point('unmatched'), id='only_cam0', order=2, cam1=None),
+    ]
+    store.save(0, data, 0)
+    revision = folder / 'pair_00000' / 'revision_000001.json'
+    before = revision.read_bytes()
+    client = create_app(wave_session, folder).test_client()
+    reopened = client.get('/api/pairs/0').get_json()
+    assert [point['status'] for point in reopened['document']['points']] == ['verified', 'verified', 'unmatched']
+    assert reopened['document']['points'][0]['wave_feature'] == 'front_trough'
+    assert reopened['geometry'][0]['geometry']['valid']
+    assert 'high_epipolar' in reopened['geometry'][1]['geometry']['flags']
+
+    output = tmp_path / 'outputs' / 'geometry'
+    assert extract_annotations(session, store, output)['observations'] == 3
+    with (output / 'surface_observations.csv').open(newline='') as stream:
+        rows = list(csv.DictReader(stream))
+    assert [row['status'] for row in rows] == ['verified', 'verified', 'unmatched']
+    assert [row['geometry_valid'] for row in rows] == ['True', 'False', '']
+    assert rows[0]['wave_feature'] == 'front_trough'
+    assert revision.read_bytes() == before
 
 
 def test_calibration_change_during_annotation_rejected(wave_session,tmp_path):

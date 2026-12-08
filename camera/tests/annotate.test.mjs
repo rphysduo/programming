@@ -89,7 +89,7 @@ test('an edit keeps a manual match usable and sends an edited suggestion back to
   assert.equal(points[1].human_reviewed, false);
 });
 
-test('saved manual matches and machine suggestions can be accepted individually', () => {
+test('the acceptance action is reserved for machine suggestions', () => {
   const {context, element} = loadEditor();
   vm.runInContext(`
     draw = () => {};
@@ -104,7 +104,7 @@ test('saved manual matches and machine suggestions can be accepted individually'
   `, context);
   const state = () => JSON.parse(vm.runInContext('JSON.stringify(documentData.points)', context));
   element('accept-suggestion').onclick();
-  assert.deepEqual(state().map(point => point.status), ['verified', 'uncertain', 'unmatched']);
+  assert.deepEqual(state().map(point => point.status), ['uncertain', 'uncertain', 'unmatched']);
   vm.runInContext("selected.id = 'suggested';", context);
   element('accept-suggestion').onclick();
   assert.equal(state()[1].status, 'verified');
