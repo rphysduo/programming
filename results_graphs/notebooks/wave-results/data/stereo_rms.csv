@@ -1,0 +1,11 @@
+run,date,rms_px,evidence,stereo_baseline_mm,source,artifact,kept_pairs,dropped_pairs,evidence_detail
+"Oct 19
+initial",2026-10-19,0.8871,reported,35.9127357550353,https://chatgpt.com/c/6aa838cf-6980-83ea-a41f-8d309cbc69d3,https://github.com/rphysduo/programming/blob/04b1cf1ca2c8115412835b3671915fd2166d26ea/camera/stereo_params.npz,15,0,"Dated screenshot shows 15 kept and 0 dropped, 0.8871 px and 35.91 mm."
+"Oct 29
+intermediate",2026-10-29,1.1,reported,,https://chatgpt.com/c/6aa838cf-6980-83ea-a41f-8d309cbc69d3,,,,
+"Oct 29
+final",2026-10-29,0.77,reported,34.2436777810054,https://chatgpt.com/c/6aa838cf-6980-83ea-a41f-8d309cbc69d3,https://github.com/rphysduo/programming/blob/74fdc9db50fcd684a02604559d8d299fe1407d4b/camera/stereo_params.npz,,,
+"Nov 3
+run 02",2026-11-03,0.9185140510439237,saved NPZ,33.33109339431883,https://github.com/rphysduo/programming/blob/5224a983b59c9e063850164363838dbdb03cf553/outputs/calibration/stereo_params.npz,https://github.com/rphysduo/programming/blob/5224a983b59c9e063850164363838dbdb03cf553/outputs/calibration/stereo_params.npz,,,
+"Nov 7
+new mount",2026-11-07,0.4970777839607259,saved NPZ,103.30015399274282,https://github.com/rphysduo/programming/blob/5b9247ea2bc5c2f73acbabf273a07f381fa62af9/outputs/calibration_new_mount01/stereo_params.npz,https://github.com/rphysduo/programming/blob/5b9247ea2bc5c2f73acbabf273a07f381fa62af9/outputs/calibration_new_mount01/stereo_params.npz,,,

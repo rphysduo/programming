@@ -1,0 +1,12 @@
+run,date,stereo_baseline_mm,world_baseline_mm,baseline_difference_mm,translation_vector_error_mm,rotation_error_deg,stereo_source,world_source,box_session_snapshot
+Oct 26,2026-10-26,35.9127357550353,40.40557430461633,4.49283854958103,6.192872457654739,1.8794070360071042,https://github.com/rphysduo/programming/blob/04b1cf1ca2c8115412835b3671915fd2166d26ea/camera/stereo_params.npz,https://github.com/rphysduo/programming/blob/04b1cf1ca2c8115412835b3671915fd2166d26ea/camera/tank_alignment.npz,False
+Oct 29,2026-10-29,34.2436777810054,37.848908441909956,3.605230660904553,4.720209364692389,0.6495619132172092,https://github.com/rphysduo/programming/blob/74fdc9db50fcd684a02604559d8d299fe1407d4b/camera/stereo_params.npz,https://github.com/rphysduo/programming/blob/74fdc9db50fcd684a02604559d8d299fe1407d4b/camera/tank_alignment.npz,False
+"Nov 3
+run 02",2026-11-03,33.33109339431883,40.124907110298714,6.793813715979887,6.822942918321605,0.976079448297165,https://github.com/rphysduo/programming/blob/5224a983b59c9e063850164363838dbdb03cf553/outputs/calibration/stereo_params.npz,https://github.com/rphysduo/programming/blob/5224a983b59c9e063850164363838dbdb03cf553/outputs/calibration/tank_alignment.npz,False
+"Nov 9*
+new mount",2026-11-09 first seen in Git,103.30015399274282,102.90631004381343,-0.393843948929387,3.898954163159703,0.7814309667544815,https://github.com/rphysduo/programming/blob/5b9247ea2bc5c2f73acbabf273a07f381fa62af9/outputs/calibration_new_mount01/stereo_params.npz,https://github.com/rphysduo/programming/blob/5b9247ea2bc5c2f73acbabf273a07f381fa62af9/outputs/calibration_new_mount01/tank_alignment.npz,False
+"Nov 9*
+new mount
+validation",2026-11-09 first seen in Git,103.30015399274282,103.70386768048704,0.4037136877442151,3.2308804876055537,0.6092776830510624,https://github.com/rphysduo/programming/blob/5b9247ea2bc5c2f73acbabf273a07f381fa62af9/outputs/calibration_new_mount01/stereo_params.npz,https://github.com/rphysduo/programming/blob/5b9247ea2bc5c2f73acbabf273a07f381fa62af9/outputs/validation_new_mount01/calibration/tank_alignment.npz,False
+"Nov 9*
+flipped board",2026-11-09 first seen in Git,103.30015399274282,104.41220649366235,1.112052500919532,2.583630807826549,0.5355785920479031,https://github.com/rphysduo/programming/blob/5b9247ea2bc5c2f73acbabf273a07f381fa62af9/outputs/calibration_new_mount01/stereo_params.npz,https://github.com/rphysduo/programming/blob/5b9247ea2bc5c2f73acbabf273a07f381fa62af9/outputs/validation_flipped_board01/calibration/tank_alignment.npz,True

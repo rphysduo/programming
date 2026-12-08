@@ -1,0 +1,8 @@
+wave,pair,camera,frame,onset_s,previous_camera_sample_s,source
+1,12,cam0,12,1.439004632,1.32477936,outputs/analysis/wave_20261119_141648_887019/annotations/pair_00012/revision_000007.json
+2,27,cam1,27,3.237038347,3.121601583,outputs/analysis/wave_20261119_141648_887019/annotations/pair_00027/revision_000002.json
+3,44,cam0,42,5.290089108,5.157871585,outputs/analysis/wave_20261119_141648_887019/annotations/pair_00044/revision_000004.json
+4,61,cam1,61,7.277593678,7.155077453,outputs/analysis/wave_20261119_141648_887019/annotations/pair_00061/revision_000001.json
+5,77,cam1,77,9.17356752,9.052236974,outputs/analysis/wave_20261119_141648_887019/annotations/pair_00077/revision_000003.json
+6,94,cam1,94,11.198378294,11.076002403,outputs/analysis/wave_20261119_141648_887019/annotations/pair_00094/revision_000001.json
+7,111,cam1,111,13.226984796,13.103664808,outputs/analysis/wave_20261119_141648_887019/annotations/pair_00111/revision_000004.json

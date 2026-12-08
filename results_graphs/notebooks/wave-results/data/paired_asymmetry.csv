@@ -1,0 +1,5 @@
+subset,n,waves,front_drop_larger,median_front_drop_mm,median_back_drop_mm,paired_drop_difference_mm,back_run_larger,median_front_run_mm,median_back_run_mm,paired_run_difference_mm,front_secant_larger,front_run_fraction,back_pixel_separation_larger_cam0,back_pixel_separation_larger_cam1
+All,14,5,13,64.78481645,33.84038145,26.8804963,14,45.06959704,167.7562671,135.3230076,14,0.1784640743,5,2
+Ordered 15 mm,6,3,6,51.12629067,33.84038145,12.49747559,6,37.74219571,154.188572,114.013308,6,0.2034466448,2,1
+Ordered 30 mm,7,4,6,59.44567387,35.05578044,10.07350521,7,45.46297197,173.2763015,122.9471929,7,0.1818132764,2,1
+Ordered 50 mm,7,4,6,59.44567387,35.05578044,10.07350521,7,45.46297197,173.2763015,122.9471929,7,0.1818132764,2,1

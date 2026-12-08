@@ -1,0 +1,2 @@
+source,pair,common_corners,analyzed_corners,world_cam0_rms_px,world_cam1_rms_px,stereo_cam0_rms_px,stereo_cam1_rms_px,stereo_position_median_mm,stereo_position_rmse_mm,stereo_abs_board_z_median_mm,cam0_plane_median_mm,cam1_plane_median_mm
+https://github.com/rphysduo/programming/blob/edd85d2cb990e39b17be03f2b41d24caea0f7fb6/camera/diagnostics/README.md,pair_0018_20261029_142637,42,40,1.318,1.274,3.58,3.554,141.486,155.908,94.194,0.722,0.746
